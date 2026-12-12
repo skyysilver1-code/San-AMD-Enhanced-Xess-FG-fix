@@ -3,6 +3,15 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.4] - 2026-12-12
+
+### Added
+- **Disable Vehicle Camera Auto-Center** (Launcher -> Settings -> Gameplay & Input, `LARP_VEHICLE_NO_AUTOCENTER=1`): while driving, the camera keeps the angle you give it relative to the vehicle and turns with it, instead of drifting back behind. The recenter button still swings it behind.
+
+### Changed
+- **Recenter button:** pressed while another D-pad direction is held (a D-pad combo, such as tracking a mission), it does not recenter and the game gets it.
+- **Swap R1 / R2 When Armed:** off while L1 is held or the weapon / item wheel shows.
+
 ## [1.4.3] - 2026-12-12
 
 ### Fixed

@@ -224,6 +224,8 @@ public class SanLauncherWindow : Window
     private string recenterMs = "300";
     // R1 / R2 swapped while holding a weapon on foot (LARP_SWAP_SHOULDERS_ARMED).
     private bool swapShouldersArmed = false;
+    // No vehicle camera auto-center (LARP_VEHICLE_NO_AUTOCENTER).
+    private bool noAutoCenter = false;
     private bool silentAdvisor = false;
     private bool skipIntro = false;
     private bool autoCheckUpdates = true;
@@ -3378,11 +3380,21 @@ public class SanLauncherWindow : Window
                         delegate(string v) { controlsMode = v; SaveLauncherConfig(); }));
                     inputCount++;
                 }
+                if (MatchesFilter(filter, "Disable Vehicle Camera Auto-Center Driving", "LARP_VEHICLE_NO_AUTOCENTER", ""))
+                {
+                    inputCard.Children.Add(MakeTitledToggleRow(
+                        "Disable Vehicle Camera Auto-Center",
+                        "While driving, the camera keeps the angle you give it relative to the vehicle instead of drifting back behind it. The recenter button still brings it behind.",
+                        "Env: LARP_VEHICLE_NO_AUTOCENTER=1",
+                        noAutoCenter,
+                        delegate(bool b) { noAutoCenter = b; SaveLauncherConfig(); RefreshAll(); }));
+                    inputCount++;
+                }
                 if (MatchesFilter(filter, "Vehicle Camera Recenter Button Key Controller", "LARP_VEHICLE_RECENTER", ""))
                 {
                     inputCard.Children.Add(MakeTitledToggleRow(
                         "Vehicle Camera Recenter",
-                        "In a vehicle, a button or key press swings the camera back behind the vehicle (eased, not a snap). The bound input is only taken from the game while you are in a vehicle.",
+                        "In a vehicle, a button or key press swings the camera back behind the vehicle (eased, not a snap). The bound input is only taken from the game while you are in a vehicle, and not while another D-pad direction is held (D-pad combos such as mission tracking go to the game).",
                         "Env: LARP_VEHICLE_RECENTER=1",
                         recenterEnabled,
                         delegate(bool b) { recenterEnabled = b; SaveLauncherConfig(); RefreshAll(); }));
@@ -3417,7 +3429,7 @@ public class SanLauncherWindow : Window
                 {
                     inputCard.Children.Add(MakeTitledToggleRow(
                         "Swap R1 / R2 When Armed",
-                        "Controller: R1 (RB) and R2 (RT) trade places while you hold a weapon on foot, e.g. shoot on R1 and take cover on R2. Unarmed and in vehicles they stay as they are.",
+                        "Controller: R1 (RB) and R2 (RT) trade places while you hold a weapon on foot, e.g. shoot on R1 and take cover on R2. Unarmed, in vehicles, and while L1 is held (weapon / item wheel) they stay as they are.",
                         "Env: LARP_SWAP_SHOULDERS_ARMED=1",
                         swapShouldersArmed,
                         delegate(bool b) { swapShouldersArmed = b; SaveLauncherConfig(); RefreshAll(); }));
@@ -5640,6 +5652,9 @@ public class SanLauncherWindow : Window
             psi.EnvironmentVariables.Remove("LARP_VEHICLE_RECENTER");
         }
 
+        if (noAutoCenter) psi.EnvironmentVariables["LARP_VEHICLE_NO_AUTOCENTER"] = "1";
+        else psi.EnvironmentVariables.Remove("LARP_VEHICLE_NO_AUTOCENTER");
+
         if (swapShouldersArmed) psi.EnvironmentVariables["LARP_SWAP_SHOULDERS_ARMED"] = "1";
         else psi.EnvironmentVariables.Remove("LARP_SWAP_SHOULDERS_ARMED");
 
@@ -7027,6 +7042,7 @@ public class SanLauncherWindow : Window
                 "recenter_key=" + recenterKey,
                 "recenter_ms=" + recenterMs,
                 "swap_shoulders_armed=" + (swapShouldersArmed ? "1" : "0"),
+                "no_auto_center=" + (noAutoCenter ? "1" : "0"),
                 "silent_advisor=" + (silentAdvisor ? "1" : "0"),
                 "skip_intro=" + (skipIntro ? "1" : "0"),
                 "auto_check_updates=" + (autoCheckUpdates ? "1" : "0"),
@@ -7099,6 +7115,7 @@ public class SanLauncherWindow : Window
                 else if (k == "disable_watchdog") disableWatchdog = (v == "1");
                 else if (k == "recenter_enabled") recenterEnabled = (v == "1");
                 else if (k == "swap_shoulders_armed") swapShouldersArmed = (v == "1");
+                else if (k == "no_auto_center") noAutoCenter = (v == "1");
                 else if (k == "recenter_pad" && v.Length > 0 && v.Length <= 16) recenterPad = v;
                 else if (k == "recenter_key") { int vk; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out vk) && vk >= 0 && vk <= 254) recenterKey = vk.ToString(CultureInfo.InvariantCulture); }
                 else if (k == "recenter_ms") { int ms; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ms) && ms >= 100 && ms <= 2000) recenterMs = ms.ToString(CultureInfo.InvariantCulture); }

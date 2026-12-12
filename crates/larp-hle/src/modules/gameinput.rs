@@ -290,14 +290,19 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
 
 /// R1 / R2 (RB / RT) swapped on the host's pads while the player holds a
 /// weapon on foot (`LARP_SWAP_SHOULDERS_ARMED=1`): RB pulls the trigger
-/// fully, RT past half presses the shoulder. Unarmed, in a vehicle, and in
-/// menus the pads stay as they are.
+/// fully, RT past half presses the shoulder. Unarmed, in a vehicle, in
+/// menus, and while L1 is held or the weapon / item wheel shows, the pads
+/// stay as they are.
 fn shoulder_swap((mut pads, keys): ([Option<PadState>; PADS], Vec<KeyState>)) -> ([Option<PadState>; PADS], Vec<KeyState>) {
     use crate::vehicle_cam;
-    if !vehicle_cam::swap_shoulders_wanted() || !vehicle_cam::armed_on_foot() {
+    if !vehicle_cam::swap_shoulders_wanted() || !vehicle_cam::armed_on_foot() || crate::mousehook::is_radial_wheel_active() {
         return (pads, keys);
     }
     for pad in pads.iter_mut().flatten() {
+        // L1 held: the weapon / item wheel; R1 and R2 stay as they are.
+        if pad.buttons & LEFT_SHOULDER != 0 {
+            continue;
+        }
         let shoulder = pad.buttons & RIGHT_SHOULDER != 0;
         let trigger = pad.right_trigger > 0.5;
         pad.buttons = (pad.buttons & !RIGHT_SHOULDER) | if trigger { RIGHT_SHOULDER } else { 0 };
@@ -312,6 +317,9 @@ fn shoulder_swap((mut pads, keys): ([Option<PadState>; PADS], Vec<KeyState>)) ->
 fn recenter_input((mut pads, mut keys): ([Option<PadState>; PADS], Vec<KeyState>)) -> ([Option<PadState>; PADS], Vec<KeyState>) {
     use crate::vehicle_cam::{self, PadBind};
     static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // Pressed while another D-pad direction was held (a D-pad combo, such as
+    // tracking a mission): the press goes to the title until it is let go.
+    static PASSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let Some(bind) = vehicle_cam::binding() else {
         return (pads, keys);
     };
@@ -322,10 +330,22 @@ fn recenter_input((mut pads, mut keys): ([Option<PadState>; PADS], Vec<KeyState>
         None => false,
     };
     let held = pads.iter().flatten().any(pad_held) || bind.key.is_some_and(|vk| keys.iter().any(|k| k.virtual_key == vk));
+    let own = match bind.pad {
+        Some(PadBind::Buttons(bits)) => bits,
+        _ => 0,
+    };
+    let dpad = pads.iter().flatten().any(|p| p.buttons & (UP | DOWN | LEFT | RIGHT) & !own != 0);
     if HELD.swap(held, Ordering::Relaxed) != held && held {
-        vehicle_cam::request();
+        if dpad {
+            PASSED.store(true, Ordering::Relaxed);
+        } else {
+            vehicle_cam::request();
+        }
     }
-    if held && vehicle_cam::active_now() {
+    if !held {
+        PASSED.store(false, Ordering::Relaxed);
+    }
+    if held && !PASSED.load(Ordering::Relaxed) && vehicle_cam::active_now() {
         for pad in pads.iter_mut().flatten() {
             match bind.pad {
                 Some(PadBind::Buttons(bits)) => pad.buttons &= !bits,

@@ -20,6 +20,12 @@
 //! unit rows at right angles, one of them up) at each press ([`vehicle_heading`]). While the player is in a vehicle the bound button or key is not
 //! given to the title (on foot it is, as before).
 //!
+//! No auto-center in a vehicle (`LARP_VEHICLE_NO_AUTOCENTER=1`): after each
+//! auto-center update the camera is put back where it was before it, turned
+//! by what the vehicle turned since the last update, so it keeps the angle
+//! the player gave it relative to the vehicle and is not pulled back behind.
+//! A recenter press still swings it behind.
+//!
 //! The hook is the follow camera's call to its auto-center update
 //! (`0x1407c5ee1: call 0x140b69900`, `rcx` = the auto-center, `dl` = a flag),
 //! and the auto-center's layout and the seat read are those of larp's
@@ -101,8 +107,9 @@ struct Located {
 static IMAGE: AtomicUsize = AtomicUsize::new(0);
 
 thread_local! {
-    /// Auto-center updates under way on this thread: `(real_ret, auto_center, flag)`.
-    static CALLS: RefCell<Vec<(u64, u64, u64)>> = const { RefCell::new(Vec::new()) };
+    /// Auto-center updates under way on this thread: `(real_ret, auto_center,
+    /// flag, heading / pitch before the update when it is to be undone)`.
+    static CALLS: RefCell<Vec<(u64, u64, u64, Option<(f32, f32)>)>> = const { RefCell::new(Vec::new()) };
 }
 
 fn enabled() -> bool {
@@ -114,6 +121,21 @@ fn enabled() -> bool {
         )
     })
 }
+
+/// No auto-center in a vehicle (`LARP_VEHICLE_NO_AUTOCENTER=1`).
+pub fn no_autocenter() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        matches!(
+            std::env::var("LARP_VEHICLE_NO_AUTOCENTER").ok().as_deref().map(str::trim),
+            Some("1" | "true" | "on" | "yes")
+        )
+    })
+}
+
+/// The vehicle the camera follows when auto-center is off: `(vehicle, its
+/// matrix, its heading at the last update)`.
+static FOLLOW: Mutex<Option<(u64, Located, f32)>> = Mutex::new(None);
 
 fn parse_pad(text: &str) -> Option<PadBind> {
     // The title's GameInput button bits (`gameinput.rs`).
@@ -177,7 +199,7 @@ fn duration_s() -> f32 {
 /// The hook is in and the player is in a vehicle: the bound input
 /// recenters and is kept from the title.
 pub fn active_now() -> bool {
-    BASE.load(Ordering::Acquire) != 0 && in_vehicle()
+    BASE.load(Ordering::Acquire) != 0 && binding().is_some() && in_vehicle()
 }
 
 /// A press of the bound button or key (from the input poll).
@@ -204,12 +226,14 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
     if blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
         IMAGE.store(base, Ordering::Release);
     }
-    let Some(b) = binding() else {
-        if enabled() {
-            tracing::warn!("vehicle recenter: on, but no button (LARP_RECENTER_PAD) or key (LARP_RECENTER_KEY) bound");
-        }
+    let b = binding();
+    if b.is_none() && enabled() {
+        tracing::warn!("vehicle recenter: on, but no button (LARP_RECENTER_PAD) or key (LARP_RECENTER_KEY) bound");
+    }
+    if b.is_none() && !no_autocenter() {
         return;
-    };
+    }
+    let b = b.unwrap_or_default();
     if !blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
         tracing::warn!("vehicle recenter: not for this build, left off");
         return;
@@ -230,6 +254,7 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
             pad = ?b.pad,
             key = ?b.key,
             ms = (duration_s() * 1000.0) as u32,
+            no_autocenter = no_autocenter(),
             "vehicle recenter: camera auto-center hook installed"
         ),
         Err(e) => {
@@ -242,19 +267,28 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
 unsafe extern "C" fn entered(regs: *mut Regs) {
     // SAFETY: `callhook`'s saved volatile registers and stack return slot.
     let regs = unsafe { &mut *regs };
-    CALLS.with(|c| c.borrow_mut().push((regs.ret, regs.rcx, regs.rdx)));
+    let before = if no_autocenter() && (regs.rdx & 0xff) == 0 {
+        std::panic::catch_unwind(|| current(regs.rcx)).ok().flatten()
+    } else {
+        None
+    };
+    CALLS.with(|c| c.borrow_mut().push((regs.ret, regs.rcx, regs.rdx, before)));
     regs.ret = AFTER.load(Ordering::Relaxed) as u64;
 }
 
 unsafe extern "C" fn returned(_rax: u64, slot: *mut u64) {
-    let Some((ret, ac, flag)) = CALLS.with(|c| c.borrow_mut().pop()) else {
+    let Some((ret, ac, flag, before)) = CALLS.with(|c| c.borrow_mut().pop()) else {
         // The return address is lost: nothing can go on (as `mousehook`).
         tracing::error!("vehicle recenter: a hooked call's return address was lost");
         std::process::abort();
     };
     // SAFETY: the after stub's return-address slot on the stack.
     unsafe { *slot = ret };
-    let _ = std::panic::catch_unwind(|| swing(ac, flag));
+    let _ = std::panic::catch_unwind(|| {
+        if !swing(ac, flag) {
+            follow(ac, flag, before);
+        }
+    });
 }
 
 /// The heading / pitch the auto-center at `ac` follows now.
@@ -288,10 +322,11 @@ fn smoothstep(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// After an auto-center update: starts a swing on a press, and moves one on.
-fn swing(ac: u64, flag: u64) {
+/// After an auto-center update: starts a swing on a press, and moves one
+/// on. Whether a swing set the camera.
+fn swing(ac: u64, flag: u64) -> bool {
     if (flag & 0xff) != 0 || !ptr_ok(ac) {
-        return;
+        return false;
     }
     let mut swing = SWING.lock().unwrap_or_else(|e| e.into_inner());
     if REQUEST.swap(false, Ordering::AcqRel) {
@@ -314,15 +349,15 @@ fn swing(ac: u64, flag: u64) {
             }
         }
     }
-    let Some((at, start, h0, p0, veh, located)) = *swing else { return };
+    let Some((at, start, h0, p0, veh, located)) = *swing else { return false };
     if at != ac || vehicle() != Some(veh) {
         // Another camera or vehicle now: the swing is left.
         *swing = None;
-        return;
+        return false;
     }
     let Some(target) = heading_at(veh, located) else {
         *swing = None;
-        return;
+        return false;
     };
     let t = start.elapsed().as_secs_f32() / duration_s();
     let s = smoothstep(t);
@@ -334,6 +369,47 @@ fn swing(ac: u64, flag: u64) {
     if t >= 1.0 {
         *swing = None;
     }
+    // Auto-center off: it follows the vehicle from here.
+    *FOLLOW.lock().unwrap_or_else(|e| e.into_inner()) = Some((veh, located, target));
+    true
+}
+
+/// Auto-center off (`LARP_VEHICLE_NO_AUTOCENTER`): the camera put back where
+/// it was before the update (`before`), turned by what the vehicle turned
+/// since the last one. Without the vehicle's heading the title's own
+/// auto-center is left to act.
+fn follow(ac: u64, flag: u64, before: Option<(f32, f32)>) {
+    let Some((h, p)) = before else { return };
+    if (flag & 0xff) != 0 || !ptr_ok(ac) || h.abs() > 4.0 * std::f32::consts::PI || p.abs() > std::f32::consts::PI {
+        return;
+    }
+    let Some(veh) = vehicle() else {
+        *FOLLOW.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        return;
+    };
+    let mut follow = FOLLOW.lock().unwrap_or_else(|e| e.into_inner());
+    let known = follow.filter(|(v, _, _)| *v == veh);
+    let located = match known {
+        Some((_, at, _)) => at,
+        None => match locate_matrix(veh) {
+            Some(at) => at,
+            None => {
+                static SAID: AtomicBool = AtomicBool::new(false);
+                if !SAID.swap(true, Ordering::Relaxed) {
+                    tracing::info!("vehicle recenter: no auto-center: the vehicle's heading was not found; the title's auto-center acts");
+                }
+                return;
+            }
+        },
+    };
+    let Some(vh) = heading_at(veh, located) else {
+        *follow = None;
+        return;
+    };
+    let turned = known.map_or(0.0, |(_, _, last)| wrap(vh - last));
+    *follow = Some((veh, located, vh));
+    // SAFETY: `ac` is the live auto-center whose update just returned.
+    unsafe { hold(ac, wrap(h + turned), p) };
 }
 
 /// The first 64 floats of the entity at `veh`, for the log when no matrix is found.
