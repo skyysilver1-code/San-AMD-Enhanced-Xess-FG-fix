@@ -411,7 +411,7 @@ public class SanLauncherWindow : Window
 
         // Frame Generation & Low Latency ([picture])
         new F10Option("picture", "frame_generation", "Frame Gen", "Frame Generation", new string[] { "default", "off", "2x", "3x", "4x" }),
-        new F10Option("picture", "frame_generator", "Frame Gen", "Frame Generator Backend", new string[] { "default", "fsr" }),
+        new F10Option("picture", "frame_generator", "Frame Gen", "Frame Generator Backend", new string[] { "default", "fsr", "xess" }),
         new F10Option("picture", "antilag2", "Frame Gen", "AMD Anti-Lag 2", OffOn),
 
         // Textures ([picture])
@@ -6829,6 +6829,7 @@ public class SanLauncherWindow : Window
         if (opt.Key == "frame_generator")
         {
             if (rawVal == "2") return "fsr";
+            if (rawVal == "3") return "xess";
         }
         if (opt.Key == "frame_generation")
         {

@@ -66,6 +66,18 @@ pub fn init() {
         .ok()
         .and_then(|v| EnvFilter::try_new(v).ok())
         .unwrap_or_else(|| EnvFilter::new(DEFAULT));
+    // The same lines into `play.log` in `LARP_DATA_DIR` (one per run, made
+    // anew), when that is set: a launcher that keeps no console output left
+    // nothing to read after a crash or a freeze.
+    let file = std::env::var_os("LARP_DATA_DIR")
+        .map(|dir| std::path::Path::new(&dir).join("play.log"))
+        .and_then(|path| std::fs::File::create(path).ok())
+        .map(|file| {
+            tracing_subscriber::fmt::layer()
+                .with_target(true)
+                .with_ansi(false)
+                .with_writer(std::sync::Mutex::new(file))
+        });
     let _ = tracing_subscriber::registry()
         .with(CAP)
         .with(filter)
@@ -74,5 +86,6 @@ pub fn init() {
                 .with_target(true)
                 .with_writer(std::io::stderr),
         )
+        .with(file)
         .try_init();
 }

@@ -142,14 +142,42 @@ static API: OnceLock<Result<Api, String>> = OnceLock::new();
 static VERSION: OnceLock<String> = OnceLock::new();
 
 /// The multiplier asked for (`LARP_XESS_FG`: 2 to 4; anything else: off).
+///
+/// The settings' frame generator decides first: `xess` with frame generation
+/// on gives its multiplier (2x to 4x); `dlss` or `fsr` turns XeSS off, even
+/// with `LARP_XESS_FG` set. `LARP_XESS_FG` counts only where the settings name
+/// no generator.
 fn asked() -> u32 {
-    static ASKED: OnceLock<u32> = OnceLock::new();
-    *ASKED.get_or_init(|| std::env::var("LARP_XESS_FG").ok().and_then(|v| v.trim().trim_end_matches(['x', 'X']).parse().ok()).filter(|n| (2..=4).contains(n)).unwrap_or(0))
+    static ENV: OnceLock<u32> = OnceLock::new();
+    let env = *ENV.get_or_init(|| std::env::var("LARP_XESS_FG").ok().and_then(|v| v.trim().trim_end_matches(['x', 'X']).parse().ok()).filter(|n| (2..=4).contains(n)).unwrap_or(0));
+    match crate::dlssfg::xess_choice() {
+        (Some(true), count) if count > 0 => (count + 1).clamp(2, 4),
+        (Some(true), _) => 0,
+        (Some(false), _) => 0,
+        (None, _) => env,
+    }
+}
+
+/// Where Intel's libraries are: `LARP_XESS_PATH`, else the `xess` folder
+/// beside larp.exe (the package's `bin\xess`).
+fn xess_dir() -> Result<String, String> {
+    if let Some(dir) = std::env::var("LARP_XESS_PATH").ok().filter(|p| !p.trim().is_empty()) {
+        return Ok(dir);
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("no larp.exe path ({e})"))?;
+    let dir = exe.parent().ok_or("larp.exe has no folder")?.join("xess");
+    if dir.join("libxess_fg.dll").is_file() {
+        Ok(dir.to_string_lossy().into_owned())
+    } else {
+        Err(format!("LARP_XESS_PATH unset and no libxess_fg.dll in {}", dir.display()))
+    }
 }
 
 /// XeSS frame generation is asked for in this run (the upscaler dispatch then gathers its inputs).
 pub(crate) fn on() -> bool {
-    asked() > 0
+    // Once Intel's swap chain presents, its inputs are gathered for the rest of
+    // the run, whatever the menu says since (the swap chain is made once).
+    PRESENTS.load(Relaxed) || asked() > 0
 }
 
 /// Intel's swap chain presents in this run (made at the swap chain's creation). Read without [`RUNNING`]'s lock: the
@@ -172,7 +200,7 @@ pub(crate) fn status() -> Option<(String, u32)> {
 
 fn load() -> Result<Api, String> {
     use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
-    let dir = std::env::var("LARP_XESS_PATH").ok().filter(|p| !p.trim().is_empty()).ok_or("LARP_XESS_PATH unset")?;
+    let dir = xess_dir()?;
     let open = |name: &str| -> Result<_, String> {
         let path = format!(r"{}\{name}", dir.trim_end_matches(['\\', '/']));
         let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
@@ -392,7 +420,7 @@ pub(crate) fn swap_chain(
     let mut props = Properties::default();
     // SAFETY: a made context and room for the answer.
     unsafe { (api.properties)(fg, &mut props) };
-    let interpolated = (asked() - 1).min(props.max_supported_interpolations.max(1));
+    let interpolated = asked().saturating_sub(1).max(1).min(props.max_supported_interpolations.max(1));
     // SAFETY: as above.
     unsafe { (api.set_interpolated)(fg, interpolated) };
     tracing::info!(

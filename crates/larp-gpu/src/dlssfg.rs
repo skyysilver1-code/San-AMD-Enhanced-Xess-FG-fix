@@ -156,6 +156,22 @@ static ASKED: AtomicU32 = AtomicU32::new(0);
 /// default.
 static ASKED_GENERATOR: AtomicU32 = AtomicU32::new(0);
 
+/// What the settings' frame generator says of Intel XeSS (`crate::xefg`):
+/// 0 nothing set (the default), 1 another generator named, 2 XeSS named.
+static XESS_CHOICE: AtomicU32 = AtomicU32::new(0);
+
+/// For [`crate::xefg`]: `Some(true)` when the settings name XeSS as the frame
+/// generator, `Some(false)` when they name another, `None` when they name
+/// none; and the count of frames asked for (0 off, 1 to 3).
+pub(crate) fn xess_choice() -> (Option<bool>, u32) {
+    let choice = match XESS_CHOICE.load(Relaxed) {
+        2 => Some(true),
+        1 => Some(false),
+        _ => None,
+    };
+    (choice, ASKED.load(Relaxed))
+}
+
 /// [`prepare`]'s findings by generator: the most frames it generates to one
 /// of the title's, or why it is not there.
 static OFFERED: [OnceLock<Result<u32, String>>; 2] = [OnceLock::new(), OnceLock::new()];
@@ -252,6 +268,16 @@ pub fn ask(count: u32) -> u32 {
 /// can generate, else FSR), from any thread at any time; taken at the
 /// title's next present.
 pub fn ask_generator(which: Option<u32>) {
+    // 3: Intel XeSS (`crate::xefg`, its own swap chain); this module's
+    // generators then take their default, for a run where XeSS's is not made.
+    XESS_CHOICE.store(
+        match which {
+            Some(3) => 2,
+            Some(1 | 2) => 1,
+            _ => 0,
+        },
+        Relaxed,
+    );
     ASKED_GENERATOR.store(
         match which {
             Some(n @ (1 | 2)) => n,
