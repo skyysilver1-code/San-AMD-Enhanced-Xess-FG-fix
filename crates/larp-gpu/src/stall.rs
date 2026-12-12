@@ -310,9 +310,9 @@ pub(crate) fn start() {
                 if (said == 0 && ms >= after_ms()) || (said == 1 && ms >= 3 * after_ms()) {
                     said += 1;
                     say(&format!("no frame begun for {ms} ms (frame {frame})"));
-                    if said == 2 {
-                        stacks("still no frame");
-                    }
+                    // At the first report: the title's hang watchdog ends
+                    // the game ~30 s into a freeze, before the second.
+                    stacks(if said == 1 { "no frame" } else { "still no frame" });
                 }
             }
         });

@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.4] - 2026-12-12
+
+### Changed
+- **Freeze diagnostics:** when no frame begins for 20 s (`LARP_STALL_S`), every thread's stack is now taken at once (it was taken at 60 s, after the game's hang watchdog had already ended it) and appended to `data\stalls.log` as well as the console. The build also keeps `larp.pdb` as a separate workflow artifact so those stacks can be read.
+
 ## [1.3.3] - 2026-12-12
 
 ### Fixed
