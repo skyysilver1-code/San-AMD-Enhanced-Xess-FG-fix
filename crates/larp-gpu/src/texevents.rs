@@ -490,6 +490,76 @@ static RETIRED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
 static MADE_BY: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
 static NOT_MADE: AtomicU64 = AtomicU64::new(0);
 static MADE_UNLIKE: AtomicU64 = AtomicU64::new(0);
+/// Host textures of the registry made ahead of their drain
+/// ([`make_texture_ahead`]), those asked for, and those already decided when their
+/// turn came.
+static MADE_AHEAD: AtomicU64 = AtomicU64::new(0);
+static AHEAD_ASKED: AtomicU64 = AtomicU64::new(0);
+static AHEAD_DECIDED: AtomicU64 = AtomicU64::new(0);
+
+/// Whether host textures that a drain will need are made ahead of it on a
+/// thread of their own ([`make_texture_ahead`]).
+fn precreate() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
+}
+
+/// Has `hosted`'s texture made ahead, on a thread of its own, when it is not
+/// made yet (`LARP_TEXTURE_PRECREATE`, default on): a texture that a queued
+/// upload, card copy or exchange of a mip handle names (`crate::mips`) is
+/// otherwise made where the drain first needs it, on the flip thread ahead
+/// of a submission (`Host::mips_send`): a placement in a heap, up to tens of
+/// milliseconds a frame in a trace of aiming. The drain's own making stays
+/// as it was ([`Hosted::texture`]): it finds the texture made, waits for
+/// the making under way (that texture's alone), or makes it itself where
+/// the thread has not come to it. The texture is the same either way: the
+/// same description, state, heap and piece rules, placed resident (none of
+/// these is a committed texture of the paging queue's, `crate::residency`),
+/// and in the copy-destination state until its drain. The thread holds only
+/// a weak reference: a texture released before its turn is not made.
+pub(crate) fn make_texture_ahead(hosted: &Arc<Hosted>) {
+    if hosted.decided() || !precreate() {
+        return;
+    }
+    struct Ask(std::sync::Weak<Hosted>);
+    static THREAD: std::sync::OnceLock<Option<Mutex<std::sync::mpsc::Sender<Ask>>>> = std::sync::OnceLock::new();
+    let thread = THREAD.get_or_init(|| {
+        let (send, receive) = std::sync::mpsc::channel::<Ask>();
+        let work = move || {
+            crate::host::frame_thread();
+            for Ask(weak) in receive {
+                let Some(hosted) = weak.upgrade() else { continue };
+                if hosted.decided() {
+                    AHEAD_DECIDED.fetch_add(1, Relaxed);
+                    continue;
+                }
+                let _zone = larp_tracy::zone!("texture events: a host texture made ahead");
+                let _ = hosted.texture(Maker::Ahead);
+                static SAID: AtomicU64 = AtomicU64::new(0);
+                let made = MADE_AHEAD.load(Relaxed);
+                if made.is_power_of_two() && made >= 256 && SAID.swap(made, Relaxed) != made {
+                    tracing::debug!(
+                        made,
+                        asked = AHEAD_ASKED.load(Relaxed),
+                        decided_before = AHEAD_DECIDED.load(Relaxed),
+                        "texture events: host textures made ahead of their drain"
+                    );
+                }
+            }
+        };
+        match std::thread::Builder::new().name("larp-textures-ahead".into()).spawn(work) {
+            Ok(_) => Some(Mutex::new(send)),
+            Err(e) => {
+                tracing::warn!("texture events: no thread to make host textures ahead: {e}");
+                None
+            }
+        }
+    });
+    if let Some(send) = thread {
+        AHEAD_ASKED.fetch_add(1, Relaxed);
+        let _ = send.lock().unwrap_or_else(|e| e.into_inner()).send(Ask(Arc::downgrade(hosted)));
+    }
+}
 
 /// Who needed a registry texture first and so made it.
 #[derive(Clone, Copy)]
@@ -501,6 +571,8 @@ pub(crate) enum Maker {
     Drain = 1,
     /// A bind or a copy that makes a slot showing it.
     Slot = 2,
+    /// The thread that makes them ahead of their drain ([`make_texture_ahead`]).
+    Ahead = 3,
 }
 
 impl Hosted {
@@ -576,14 +648,23 @@ impl Hosted {
             .get_or_init(|| {
                 let _zone = larp_tracy::zone!("texture events: a host texture for the placement");
                 let host = crate::host::host()?;
-                let Some(texture) = crate::resource::placed_host_texture(&self.title) else {
+                let Some((texture, placed)) = crate::resource::placed_host_texture(&self.title) else {
                     NOT_MADE.fetch_add(1, Relaxed);
                     return None;
                 };
                 // SAFETY: plain queries on a live resource and device.
                 let (made, bytes) = unsafe {
                     let made = texture.GetDesc();
-                    (made, host.device.GetResourceAllocationInfo(0, &[made]).SizeInBytes)
+                    // The bytes its placing took, what the device answers
+                    // for the description it was placed with (the same
+                    // question, `crate::texheap`); asked again without the
+                    // cache, as before.
+                    let bytes = if crate::texheap::info_cache() && placed != 0 {
+                        placed
+                    } else {
+                        host.device.GetResourceAllocationInfo(0, &[made]).SizeInBytes
+                    };
+                    (made, bytes)
                 };
                 // What the footprints go by ([`footprints`]).
                 let d = &self.desc;
@@ -604,11 +685,20 @@ impl Hosted {
                 sized[0].fetch_add(1, Relaxed);
                 sized[1].fetch_add(bytes, Relaxed);
                 MADE[self.kind].fetch_add(1, Relaxed);
-                MADE_BY[by as usize].fetch_add(1, Relaxed);
+                match MADE_BY.get(by as usize) {
+                    Some(made_by) => made_by.fetch_add(1, Relaxed),
+                    None => MADE_AHEAD.fetch_add(1, Relaxed),
+                };
                 Some((texture, bytes))
             })
             .as_ref()
             .map(|(texture, _)| texture)
+    }
+
+    /// Whether its making was decided: made, or refused for good (or being
+    /// made now, by a thread that holds its cell).
+    fn decided(&self) -> bool {
+        self.made.get().is_some()
     }
 
     /// The texture if it was made.
@@ -1024,6 +1114,12 @@ struct Queue {
     /// Upload bytes waiting.
     bytes: u64,
     arena: Option<Arena>,
+    /// Arenas made and not cut from yet, for the next that is short of room
+    /// (`LARP_UPLOAD_ARENA_SHARED`, [`upload_then_shared`]).
+    spares: Vec<Arena>,
+    /// A thread (or the arena thread, [`make_ahead`]) is making an arena:
+    /// a cut short of room waits for it rather than making one of its own.
+    making: bool,
     /// Uploads into title texture objects' host copies (the video planes),
     /// in event order, their bytes taken at the event ([`take_objects`]).
     objects: Vec<ObjectUpload>,
@@ -1139,6 +1235,16 @@ impl Queue {
 /// room (another cut may have made one meanwhile; the spare is let go after
 /// the lock).
 fn upload_then<R>(len: u64, may: impl Fn(&Queue) -> bool, then: impl FnOnce(&mut Queue, Cut) -> R) -> Option<R> {
+    if crate::perf_flags::upload_arena_shared() {
+        return upload_then_shared(len, may, then);
+    }
+    upload_then_each(len, may, then)
+}
+
+/// [`upload_then`] as it was before `LARP_UPLOAD_ARENA_SHARED`: every cut
+/// short of room makes an arena of its own, and all but the one installed
+/// are let go.
+fn upload_then_each<R>(len: u64, may: impl Fn(&Queue) -> bool, then: impl FnOnce(&mut Queue, Cut) -> R) -> Option<R> {
     let want = {
         let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
         let q = g.get_or_insert_with(Queue::default);
@@ -1166,6 +1272,210 @@ fn upload_then<R>(len: u64, may: impl Fn(&Queue) -> bool, then: impl FnOnce(&mut
 }
 
 static QUEUE: Mutex<Option<Queue>> = Mutex::new(None);
+
+/// Spare arenas kept at most ([`Queue::spares`]): each holds 32 MiB of a
+/// heap of upload memory.
+const SPARES: usize = 2;
+/// How long a cut short of room waits for another thread's arena before it
+/// makes one itself (a creation that never ends must not stop the uploads).
+const ARENA_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What a cut short of arena room does ([`upload_then_shared`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Short {
+    /// Installs a spare arena.
+    Spare,
+    /// Waits for the arena another thread is making.
+    Wait,
+    /// Makes the arena itself (and says so in [`Queue::making`]).
+    Make,
+}
+
+/// [`Short`] for a queue with `spares` spare arenas, an arena being made
+/// or not, after a wait that `waited_out` or not.
+fn short(spares: usize, making: bool, waited_out: bool) -> Short {
+    if spares > 0 {
+        Short::Spare
+    } else if making && !waited_out {
+        Short::Wait
+    } else {
+        Short::Make
+    }
+}
+
+/// Whether the next arena is to be made ahead, in the background: the
+/// current one is past half cut, no spare is there and none is being made.
+fn ahead(used: Option<u64>, spares: usize, making: bool) -> bool {
+    used.is_some_and(|used| used > ARENA / 2) && spares == 0 && !making
+}
+
+/// [`ahead`] with `LARP_UPLOAD_ARENA_AHEAD` (default on): the next arena is
+/// asked for once a quarter of the current one is cut (half left a burst
+/// 4 ms between the ask and running out, while the arena thread itself
+/// waited for a heap), and the spares are topped up to [`SPARES`] whenever
+/// one is short, not only once none is left. Nothing before the first
+/// arena (that one is made by the first cut), nor while one is being made.
+fn ahead_early(used: Option<u64>, spares: usize, making: bool) -> bool {
+    if making || spares >= SPARES {
+        return false;
+    }
+    used.is_some_and(|used| spares > 0 || used > ARENA / 4)
+}
+
+impl Queue {
+    /// [`ahead`] (or [`ahead_early`]) for this queue; if so, notes the arena
+    /// as being made.
+    fn make_ahead(&mut self) -> bool {
+        let rule = if crate::perf_flags::upload_arena_ahead() { ahead_early } else { ahead };
+        let go = rule(self.arena.as_ref().map(|a| a.used), self.spares.len(), self.making);
+        if go {
+            self.making = true;
+        }
+        go
+    }
+
+    /// An arena made ([`make_upload`]) kept as a spare; one past
+    /// [`SPARES`] is handed back, to be let go after the lock.
+    fn keep_spare(&mut self, arena: Arena) -> Option<Arena> {
+        if self.spares.len() < SPARES {
+            self.spares.push(arena);
+            None
+        } else {
+            Some(arena)
+        }
+    }
+}
+
+/// Woken when an arena being made ([`Queue::making`]) is there or failed.
+static ARENA_MADE: std::sync::Condvar = std::sync::Condvar::new();
+
+/// [`upload_then`] with `LARP_UPLOAD_ARENA_SHARED`: a cut short of arena
+/// room installs a spare arena if one is kept; else, if another thread is
+/// making one, waits for it (up to [`ARENA_WAIT`]); else makes it with the
+/// lock let go, others waiting. So a burst of cuts short of room at once
+/// makes one arena, not one each (each a new heap of upload memory, made
+/// and then let go), and an arena made is never let go unused. Once the
+/// current arena is past half cut, the next is made ahead by the arena
+/// thread ([`make_ahead`]). A buffer of its own (over [`OWN_UPLOAD`]) is
+/// made as before.
+fn upload_then_shared<R>(len: u64, may: impl Fn(&Queue) -> bool, then: impl FnOnce(&mut Queue, Cut) -> R) -> Option<R> {
+    let began = std::time::Instant::now();
+    // Arenas replaced or not kept: let go after the lock (a release may
+    // release a heap, a driver call).
+    let mut gone: Vec<Arena> = Vec::new();
+    let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    let own = loop {
+        let q = g.get_or_insert_with(Queue::default);
+        if !may(q) {
+            drop(g);
+            drop(gone);
+            return None;
+        }
+        match q.cut(len, None) {
+            Ok((cut, _)) => {
+                let ahead = q.make_ahead();
+                let r = then(q, cut);
+                drop(g);
+                drop(gone);
+                if ahead {
+                    make_ahead();
+                }
+                return Some(r);
+            }
+            Err(Want::Own(n)) => break n,
+            Err(Want::Arena) => match short(q.spares.len(), q.making, began.elapsed() >= ARENA_WAIT) {
+                Short::Spare => {
+                    let spare = q.spares.pop().expect("a spare arena");
+                    gone.extend(q.arena.replace(spare));
+                }
+                Short::Wait => {
+                    g = ARENA_MADE
+                        .wait_timeout(g, std::time::Duration::from_millis(100))
+                        .unwrap_or_else(|e| e.into_inner())
+                        .0;
+                }
+                Short::Make => {
+                    // Waited out another's making: this one is made beside
+                    // it, and `making` stays the other's.
+                    let mine = !q.making;
+                    q.making = true;
+                    drop(g);
+                    let made = make_upload(Want::Arena);
+                    g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+                    let q = g.get_or_insert_with(Queue::default);
+                    if mine {
+                        q.making = false;
+                    }
+                    let Some(Made::Arena(arena)) = made else {
+                        ARENA_MADE.notify_all();
+                        drop(g);
+                        drop(gone);
+                        return None;
+                    };
+                    gone.extend(q.keep_spare(arena));
+                    ARENA_MADE.notify_all();
+                }
+            },
+        }
+    };
+    drop(g);
+    drop(gone);
+    // A buffer of its own: made with no lock held, as before.
+    let made = make_upload(Want::Own(own))?;
+    let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    let q = g.get_or_insert_with(Queue::default);
+    if !may(q) {
+        drop(g);
+        drop(made);
+        return None;
+    }
+    let (cut, spare) = q.cut(len, Some(made)).ok()?;
+    let r = then(q, cut);
+    drop(g);
+    drop(spare);
+    Some(r)
+}
+
+/// Makes the next arena on the arena thread (started at the first), kept as
+/// a spare ([`Queue::spares`]); [`Queue::making`] is set by the caller and
+/// cleared here. Without the thread, nothing is made ahead.
+fn make_ahead() {
+    static THREAD: OnceLock<Option<Mutex<std::sync::mpsc::Sender<()>>>> = OnceLock::new();
+    let thread = THREAD.get_or_init(|| {
+        let (send, receive) = std::sync::mpsc::channel::<()>();
+        let work = move || {
+            crate::host::frame_thread();
+            for () in receive {
+                let made = make_upload(Want::Arena);
+                let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+                let q = g.get_or_insert_with(Queue::default);
+                q.making = false;
+                let extra = match made {
+                    Some(Made::Arena(arena)) => q.keep_spare(arena),
+                    _ => None,
+                };
+                drop(g);
+                ARENA_MADE.notify_all();
+                drop(extra);
+            }
+        };
+        match std::thread::Builder::new().name("larp-upload-arenas".into()).spawn(work) {
+            Ok(_) => Some(Mutex::new(send)),
+            Err(e) => {
+                tracing::warn!("texture events: no arena thread, arenas are made when one runs out: {e}");
+                None
+            }
+        }
+    });
+    let sent = thread
+        .as_ref()
+        .is_some_and(|send| send.lock().unwrap_or_else(|e| e.into_inner()).send(()).is_ok());
+    if !sent {
+        with_queue(|q| q.making = false);
+        ARENA_MADE.notify_all();
+    }
+}
+
 
 fn with_queue<R>(f: impl FnOnce(&mut Queue) -> R) -> R {
     let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
@@ -5014,5 +5324,49 @@ pub mod mips {
                  levels; last events (+n load to n levels, -n drop, =n no change, ?n asked, @frame) {history}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod arena_tests {
+    use super::{ARENA, SPARES, Short, ahead, ahead_early, short};
+
+    #[test]
+    fn a_cut_short_of_room_takes_a_spare_then_waits_then_makes() {
+        // A spare first, whoever is making.
+        assert_eq!(short(1, false, false), Short::Spare);
+        assert_eq!(short(2, true, true), Short::Spare);
+        // No spare and another making one: wait for it.
+        assert_eq!(short(0, true, false), Short::Wait);
+        // Nobody making, or waited out: make it.
+        assert_eq!(short(0, false, false), Short::Make);
+        assert_eq!(short(0, true, true), Short::Make);
+    }
+
+    #[test]
+    fn the_next_arena_is_made_ahead_once_past_half_with_no_spare_and_none_making() {
+        assert!(!ahead(None, 0, false));
+        assert!(!ahead(Some(0), 0, false));
+        assert!(!ahead(Some(ARENA / 2), 0, false));
+        assert!(ahead(Some(ARENA / 2 + 512), 0, false));
+        assert!(ahead(Some(ARENA), 0, false));
+        assert!(!ahead(Some(ARENA), 1, false), "a spare is there already");
+        assert!(!ahead(Some(ARENA), 0, true), "one is being made");
+    }
+
+    #[test]
+    fn early_ahead_asks_at_a_quarter_and_tops_the_spares_up() {
+        assert!(!ahead_early(None, 0, false), "the first arena is the first cut's");
+        assert!(!ahead_early(Some(0), 0, false));
+        assert!(!ahead_early(Some(ARENA / 4), 0, false));
+        assert!(ahead_early(Some(ARENA / 4 + 512), 0, false), "past a quarter");
+        assert!(!ahead(Some(ARENA / 4 + 512), 0, false), "the old rule waited for half");
+        // A spare short of the target is made again at once, however little
+        // of the current arena is cut (a spare was just installed).
+        assert!(ahead_early(Some(0), SPARES - 1, false));
+        assert!(!ahead(Some(ARENA), SPARES - 1, false), "the old rule waited for none");
+        assert!(!ahead_early(Some(ARENA), SPARES, false), "spares full");
+        assert!(!ahead_early(Some(ARENA), 0, true), "one is being made");
+        assert!(!ahead_early(Some(0), SPARES - 1, true), "one is being made");
     }
 }

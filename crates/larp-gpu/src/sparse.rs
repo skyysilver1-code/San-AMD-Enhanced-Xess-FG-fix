@@ -529,6 +529,8 @@ fn update(queue: &ID3D12CommandQueue, ops: &mut [Op]) {
         let n = group.len() as u32;
         // SAFETY: our queue, a live reserved buffer and heap; arrays of `n` each; the regions lie
         // in the buffer and the heap ranges in the heap (pieces of it).
+        // Behind the residency of textures made since (`crate::residency`).
+        crate::residency::gate(queue);
         unsafe {
             queue.UpdateTileMappings(
                 &group[0].resource,
