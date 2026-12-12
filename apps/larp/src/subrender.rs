@@ -558,7 +558,9 @@ fn lpt_mode() -> LptMode {
                 },
             }
         }
-        Err(_) => LptMode::Dynamic,
+        // Off unless asked: reordering the title's render tasks is one of
+        // the fork's experiments in the code of the fights-and-chases freeze.
+        Err(_) => LptMode::Off,
     })
 }
 
@@ -587,13 +589,17 @@ thread_local! {
     static TLS_DYN_HOISTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// The fork's experimental subrender switches are opt-in: on only for
+/// `1`/`true`/`on`/`yes` (the fights-and-chases freeze, a deadlock among the
+/// title's render tasks, was with all of them on by default).
+fn opt_in(name: &str) -> bool {
+    matches!(std::env::var(name).ok().as_deref().map(str::trim), Some("1" | "true" | "on" | "yes"))
+}
+
 fn lpt_dynamic_pop_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !matches!(
-            std::env::var("LARP_LPT_DYNAMIC_POP").ok().as_deref().map(str::trim),
-            Some("0" | "false" | "off" | "no")
-        );
+        let on = opt_in("LARP_LPT_DYNAMIC_POP");
         tracing::info!("perf: dynamic ready-aware subrender pop + collision-free EMA (LARP_LPT_DYNAMIC_POP) on={on}");
         on
     })
@@ -755,7 +761,7 @@ extern "system" fn lpt_lock_and_wake(mutex: usize) -> usize {
                 let &(allow_dep, cap_hoist, dep_mode_name) = DEP_CFG.get_or_init(|| {
                     let s = std::env::var("LARP_LPT_HOIST_DEP")
                         .ok()
-                        .unwrap_or_else(|| "cap6".to_string())
+                        .unwrap_or_else(|| "off".to_string())
                         .trim()
                         .to_ascii_lowercase();
                     match s.as_str() {
@@ -1070,20 +1076,14 @@ extern "system" fn lpt_worker_lock_and_pick(mutex: usize) -> usize {
 fn lighting_boost_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !matches!(
-            std::env::var("LARP_LIGHTING_BOOST").ok().as_deref().map(str::trim),
-            Some("0" | "false" | "off" | "no")
-        )
+        opt_in("LARP_LIGHTING_BOOST")
     })
 }
 
 fn lighting_split_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !matches!(
-            std::env::var("LARP_LIGHTING_SPLIT").ok().as_deref().map(str::trim),
-            Some("0" | "false" | "off" | "no")
-        )
+        opt_in("LARP_LIGHTING_SPLIT")
     })
 }
 
@@ -1116,10 +1116,7 @@ fn lighting_split_4way_enabled() -> bool {
 fn rt_phase_boost_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !matches!(
-            std::env::var("LARP_RT_PHASE_BOOST").ok().as_deref().map(str::trim),
-            Some("0" | "false" | "off" | "no")
-        );
+        let on = opt_in("LARP_RT_PHASE_BOOST");
         tracing::info!("perf: critical-path priority boost for RT phase=78 (LARP_RT_PHASE_BOOST) on={on}");
         on
     })
@@ -1128,10 +1125,7 @@ fn rt_phase_boost_enabled() -> bool {
 fn p11_split_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !matches!(
-            std::env::var("LARP_P11_SPLIT").ok().as_deref().map(str::trim),
-            Some("0" | "false" | "off" | "no")
-        )
+        opt_in("LARP_P11_SPLIT")
     })
 }
 
@@ -2236,6 +2230,18 @@ extern "system" fn lpt_exec_task(task: usize, gctx: usize, async_ctx: usize) -> 
 
 fn install_lpt_scheduler(s: &Subrender, base: usize) {
     if s.run_phases != 0x43C_38A0 {
+        return;
+    }
+    // None of the experiments asked for: the title's task queue is left
+    // exactly as it is (no wake, lock, pop or exec hook in it).
+    let any = lpt_mode() != LptMode::Off
+        || lpt_dynamic_pop_enabled()
+        || lighting_boost_enabled()
+        || lighting_split_enabled()
+        || rt_phase_boost_enabled()
+        || p11_split_enabled();
+    if !any {
+        tracing::info!("subrender LPT: not installed (LARP_SUBRENDER_LPT, LARP_LIGHTING_SPLIT, LARP_P11_SPLIT, LARP_LIGHTING_BOOST, LARP_RT_PHASE_BOOST, LARP_LPT_DYNAMIC_POP all off)");
         return;
     }
     LPT_BASE.store(base, Ordering::Release);

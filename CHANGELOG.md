@@ -3,6 +3,13 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.7] - 2026-12-12
+
+### Fixed
+- **Freeze then crash in gunfights and police chases** (20 s with no frame, then the title's watchdog crash at `+0x23cf683`). The stacks 1.3.5 captured show a deadlock among the title's render tasks: eight title threads wait in its lock code at `0x4d9f49c` (under `0x4d9f200 -> 0x4d9f3c0`), reached through `subrender::lpt_exec_task`, with the main thread waiting behind them. This fork patched exactly that code by default with experiments upstream larp does not have. They are now **opt-in**:
+  - `LARP_RAGE_OPT=1`: rage_opt (div4 patch of `0x4d9f200`, which skips its call to `0x4d9f3c0`; CAS->lock add on the title's `±0x4000000` loops; per-thread PSO cache over the title's RW lock; fast tanf; AVX2 scan).
+  - Subrender task-queue experiments: `LARP_SUBRENDER_LPT`, `LARP_LPT_DYNAMIC_POP`, `LARP_LPT_HOIST_DEP`, `LARP_LIGHTING_BOOST`, `LARP_LIGHTING_SPLIT`, `LARP_P11_SPLIT`, `LARP_RT_PHASE_BOOST`. With none set, no hook is placed in the title's task queue. The eight recording threads stay, as upstream.
+
 ## [1.3.5] - 2026-12-12
 
 ### Fixed

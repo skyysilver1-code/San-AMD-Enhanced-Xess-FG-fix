@@ -1,7 +1,11 @@
 //! Direct RAGE 9 (`game_scarlett_master.exe`) CPU micro-architectural optimizations.
 //!
-//! Each optimization is independently toggleable via environment variables (all default ON
-//! on the byte-verified retail build):
+//! Off unless `LARP_RAGE_OPT=1`: these patches rewrite the title's own lock code
+//! (`0x4d9f200`/`0x4d9f3c0`, the `±0x4000000` CAS loops), and the fights-and-chases
+//! freeze (a 20 s stall with eight title threads waiting at `0x4d9f49c` under
+//! `0x4d9f200 -> 0x4d9f3c0`, then the watchdog's crash at `+0x23cf683`) sits exactly
+//! there. With `LARP_RAGE_OPT=1`, each optimization is then toggleable on its own
+//! (default on):
 //!
 //! - `LARP_PSO_CACHE=1|0`: Per-thread 2-way 256-entry L1 cache over `0xb5a5d0` (PSO lookup),
 //!   eliminating per-draw CityHash128 + 8-core global RWLock (`0x75d5b18`) contention.
@@ -39,6 +43,14 @@ static ORIG_PSO_LOOKUP: AtomicUsize = AtomicUsize::new(0);
 static ORIG_TANF: AtomicUsize = AtomicUsize::new(0);
 static ORIG_SCAN_4DA9EC0: AtomicUsize = AtomicUsize::new(0);
 static FRAME_EPOCH: AtomicU64 = AtomicU64::new(1);
+
+/// Opt-in: on only for `1`/`true`/`on`/`yes`.
+fn env_opt_in(name: &str) -> bool {
+    matches!(
+        std::env::var(name).ok().as_deref().map(str::trim),
+        Some("1" | "true" | "on" | "yes")
+    )
+}
 
 fn env_on(name: &str) -> bool {
     !matches!(
@@ -719,8 +731,8 @@ fn install_fast_scan_4da9ec0(base: usize) {
 /// # Safety
 /// `base` is the mapped title image described by `info`, and no title thread is running yet.
 pub unsafe fn install(base: usize, info: &ImageInfo) {
-    if !env_on("LARP_RAGE_OPT") {
-        tracing::info!("rage_opt: disabled (LARP_RAGE_OPT=0)");
+    if !env_opt_in("LARP_RAGE_OPT") {
+        tracing::info!("rage_opt: off (LARP_RAGE_OPT=1 turns it on)");
         return;
     }
     install_pso_cache(base);
