@@ -4,15 +4,11 @@ name: Symbolize
 # larp.pdb (the "-symbols" artifact of a Build & Release run), and commits
 # the result to the symbolize-out branch.
 
+# Push to the symbolize-request branch with .github/symbolize-request.txt:
+# first line the run id, the rest larp.exe offsets.
 on:
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: "Build & Release run id whose -symbols artifact to use"
-        required: true
-      addresses:
-        description: "larp.exe offsets, space separated (0x1234 0x5678)"
-        required: true
+  push:
+    branches: [symbolize-request]
 
 permissions:
   contents: write
@@ -22,11 +18,23 @@ jobs:
   symbolize:
     runs-on: windows-latest
     steps:
+      - name: Checkout request
+        uses: actions/checkout@v4
+        with:
+          path: req
+
+      - name: Read request
+        shell: pwsh
+        run: |
+          $lines = Get-Content req/.github/symbolize-request.txt
+          "RUN_ID=$($lines[0].Trim())" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ADDRS=$((($lines | Select-Object -Skip 1) -join ' ').Trim())" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
       - name: Download symbols
         uses: actions/download-artifact@v4
         with:
           pattern: "*-symbols"
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ env.RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: sym
           merge-multiple: true
@@ -41,7 +49,7 @@ jobs:
           if (-not (Test-Path $llvm)) { $llvm = (Get-Command llvm-symbolizer -ErrorAction SilentlyContinue).Source }
           $base = [UInt64]"0x140000000"
           $out = New-Object System.Collections.Generic.List[string]
-          foreach ($a in ("${{ inputs.addresses }}" -split '\s+' | Where-Object { $_ })) {
+          foreach ($a in ($env:ADDRS -split '\s+' | Where-Object { $_ })) {
             $va = "0x{0:x}" -f ($base + [Convert]::ToUInt64($a.Replace("0x",""), 16))
             $r = & $llvm --obj="$exe" --inlining --functions=linkage --demangle $va 2>&1 | Out-String
             $out.Add("== larp.exe+$a ($va)")
@@ -57,7 +65,7 @@ jobs:
           Set-Location out
           git config user.name "symbolize"
           git config user.email "symbolize@users.noreply.github.com"
-          Copy-Item ..\symbolized.txt "run-${{ inputs.run_id }}.txt"
+          Copy-Item ..\symbolized.txt "run-$env:RUN_ID.txt"
           git add -A
-          git commit -q -m "symbolized against run ${{ inputs.run_id }}"
+          git commit -q -m "symbolized against run $env:RUN_ID"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:symbolize-out
