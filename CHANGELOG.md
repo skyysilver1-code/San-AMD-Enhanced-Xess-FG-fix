@@ -3,6 +3,12 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2026-12-12
+
+### Changed
+- **Launcher updater no longer uses PowerShell.** Windows Defender flagged the 1.3.9 launcher as `Behavior:Win32/DefenseEvasion.A!ml`; its portable updater ran a temporary script through `powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden`. The new launcher now applies a portable update itself (`--apply-update`): it waits for the old launcher to exit, copies the files in, starts the installed launcher, and removes the extracted update. No script is written or run.
+- The launcher's file properties now carry a description, company and copyright, and its file version matches the release.
+
 ## [1.3.9] - 2026-12-12
 
 ### Added
