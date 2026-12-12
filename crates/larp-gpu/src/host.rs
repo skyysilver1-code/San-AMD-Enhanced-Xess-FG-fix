@@ -14981,11 +14981,14 @@ impl Host {
             }
             crate::barriers::record_textures(list, &read);
             // XeSS frame generation: the frame's inputs, with the picture before the interface planes as the HUD-less
-            // one (same size as the back buffer only when copied whole; else generation pauses for the frame).
+            // one. Copied whole, that is the game's picture; else it is the back buffer once the first plane is
+            // drawn on it scaled, below, as Intel's swap chain takes no HUD-less picture of another size than its
+            // back buffer. The tagged depth and motion vector copies are held on this list until it has run (Intel's
+            // swap chain records its reads of them into it): their other holders may let go of them before then.
             if whole {
-                crate::xefg::tag(list, texture, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]);
-            } else {
-                crate::xefg::tag(list, texture, D3D12_RESOURCE_STATES(0x40 | 0x80), [own.0, own.1]);
+                if let Some(inputs) = crate::xefg::tag(list, texture, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]) {
+                    copy.hold(Box::new(inputs));
+                }
             }
             // The picture: the first plane, then the others over it. With
             // planes drawn, a saved frame is read from the picture.
@@ -15003,6 +15006,10 @@ impl Host {
                 to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
                 if !whole {
                     crate::planes::record(self, list, &back, [width, height], format, texture, format, false);
+                    // Taken now (valid only now), before the interface planes go over it; left as a render target.
+                    if let Some(inputs) = crate::xefg::tag(list, &back, D3D12_RESOURCE_STATE_RENDER_TARGET, [width, height]) {
+                        copy.hold(Box::new(inputs));
+                    }
                 }
                 for plane in &over {
                     crate::planes::record(self, list, &back, [width, height], format, &plane.0.texture, plane.1, true);
