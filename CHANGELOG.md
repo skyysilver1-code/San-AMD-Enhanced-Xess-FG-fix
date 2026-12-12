@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.1] - 2026-12-12
+
+### Fixed
+- **Aim (ADS) / phone hitch:** buffer objects' uploaded copies are now pieces of the layer's card heaps instead of a committed buffer each (port of larpcity/larp#5119, from larpcity/larp#3919). A streaming burst at an aim transition no longer makes thousands of kernel allocations on the recording thread. `LARP_UPLOADED_PLACED=0` turns it off.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
