@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.1] - 2026-12-12
+
+### Added
+- **Vehicle camera recenter on a button.** Launcher -> Settings -> Gameplay & Input: *Vehicle Camera Recenter* (on/off), *Recenter Button (Controller)*, *Recenter Key (Keyboard)* and *Recenter Speed* (0.2 to 0.7 s, 0.3 s by default). In a vehicle, a press swings the follow camera back behind the vehicle along an eased curve, then the game's own camera carries on. The bound button or key is kept from the game only while you are in a vehicle. Env: `LARP_VEHICLE_RECENTER=1`, `LARP_RECENTER_PAD`, `LARP_RECENTER_KEY`, `LARP_RECENTER_MS`. Build 1.0.2.1 only; the hook and the vehicle-seat read are larp's `vehicle.rs` auto-center work (larpcity/larp, from Darner). Each press logs the camera's starting heading and pitch to `play.log`.
+
 ## [1.4.0] - 2026-12-12
 
 ### Changed

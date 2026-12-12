@@ -220,6 +220,9 @@ pub fn run(
     // Mouse and keyboard (`LARP_MNK=1`): the mouse camera hook, before the title runs.
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::mousehook::install(image.base()) };
+    // Vehicle camera recenter on a bound button or key (`LARP_VEHICLE_RECENTER=1`).
+    // SAFETY: the mapped title image; no title thread runs yet.
+    unsafe { larp_hle::vehicle_cam::install(&hash, image.base()) };
     // Direct RAGE 9 CPU optimizations (per-thread L1 PSO cache, CAS->lock add,
     // 0x4d9f200 div4->shr2, fast tanf, AVX2 scan; gated by `LARP_RAGE_OPT` and
     // individual `LARP_*` env vars).

@@ -288,6 +288,41 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+/// The vehicle camera recenter's share of a poll (`crate::vehicle_cam`): a
+/// press of the bound button or key asks for a recenter, and while the
+/// player is in a vehicle the title is not given it (on foot it is).
+fn recenter_input((mut pads, mut keys): ([Option<PadState>; PADS], Vec<KeyState>)) -> ([Option<PadState>; PADS], Vec<KeyState>) {
+    use crate::vehicle_cam::{self, PadBind};
+    static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let Some(bind) = vehicle_cam::binding() else {
+        return (pads, keys);
+    };
+    let pad_held = |p: &PadState| match bind.pad {
+        Some(PadBind::Buttons(bits)) => p.buttons & bits == bits,
+        Some(PadBind::LeftTrigger) => p.left_trigger > 0.5,
+        Some(PadBind::RightTrigger) => p.right_trigger > 0.5,
+        None => false,
+    };
+    let held = pads.iter().flatten().any(pad_held) || bind.key.is_some_and(|vk| keys.iter().any(|k| k.virtual_key == vk));
+    if HELD.swap(held, Ordering::Relaxed) != held && held {
+        vehicle_cam::request();
+    }
+    if held && vehicle_cam::active_now() {
+        for pad in pads.iter_mut().flatten() {
+            match bind.pad {
+                Some(PadBind::Buttons(bits)) => pad.buttons &= !bits,
+                Some(PadBind::LeftTrigger) => pad.left_trigger = 0.0,
+                Some(PadBind::RightTrigger) => pad.right_trigger = 0.0,
+                None => {}
+            }
+        }
+        if let Some(vk) = bind.key {
+            keys.retain(|k| k.virtual_key != vk);
+        }
+    }
+    (pads, keys)
+}
+
 /// The settings menu's share of a poll (`crate::settings`): the actions
 /// held on the host's pads and keyboard. While the menu takes the input
 /// the title gets pads at rest and no keys.
@@ -678,7 +713,7 @@ impl Hub {
         };
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
-        let (pads, keys) = held_at_menu(menu_input(pads, perf_key(keys)));
+        let (pads, keys) = recenter_input(held_at_menu(menu_input(pads, perf_key(keys))));
         let events = self.state().poll(&self.devices, pads, keys);
         stats::polled();
         self.deliver(events);

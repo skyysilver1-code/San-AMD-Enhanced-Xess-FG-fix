@@ -217,6 +217,11 @@ public class SanLauncherWindow : Window
     private bool perfOverlay = false;
     private bool dredEnabled = true;
     private bool disableWatchdog = false;
+    // Vehicle camera recenter on a button (LARP_VEHICLE_RECENTER / _PAD / _KEY / _MS).
+    private bool recenterEnabled = false;
+    private string recenterPad = "none";
+    private string recenterKey = "0";
+    private string recenterMs = "300";
     private bool silentAdvisor = false;
     private bool skipIntro = false;
     private bool autoCheckUpdates = true;
@@ -3371,6 +3376,41 @@ public class SanLauncherWindow : Window
                         delegate(string v) { controlsMode = v; SaveLauncherConfig(); }));
                     inputCount++;
                 }
+                if (MatchesFilter(filter, "Vehicle Camera Recenter Button Key Controller", "LARP_VEHICLE_RECENTER", ""))
+                {
+                    inputCard.Children.Add(MakeTitledToggleRow(
+                        "Vehicle Camera Recenter",
+                        "In a vehicle, a button or key press swings the camera back behind the vehicle (eased, not a snap). The bound input is only taken from the game while you are in a vehicle.",
+                        "Env: LARP_VEHICLE_RECENTER=1",
+                        recenterEnabled,
+                        delegate(bool b) { recenterEnabled = b; SaveLauncherConfig(); RefreshAll(); }));
+                    inputCard.Children.Add(MakeTitledComboRow(
+                        "Recenter Button (Controller)",
+                        "Controller button that recenters the vehicle camera.",
+                        "Env: LARP_RECENTER_PAD",
+                        RecenterPadChoices(),
+                        recenterPad,
+                        delegate(string v) { recenterPad = v; SaveLauncherConfig(); }));
+                    inputCard.Children.Add(MakeTitledComboRow(
+                        "Recenter Key (Keyboard)",
+                        "Keyboard key that recenters the vehicle camera.",
+                        "Env: LARP_RECENTER_KEY (virtual-key code)",
+                        RecenterKeyChoices(),
+                        recenterKey,
+                        delegate(string v) { recenterKey = v; SaveLauncherConfig(); }));
+                    inputCard.Children.Add(MakeTitledComboRow(
+                        "Recenter Speed",
+                        "How long the camera takes to swing back.",
+                        "Env: LARP_RECENTER_MS",
+                        new object[] {
+                            new ComboChoice("200", "Very fast (0.2 s)"),
+                            new ComboChoice("300", "Fast (0.3 s)"),
+                            new ComboChoice("450", "Medium (0.45 s)"),
+                            new ComboChoice("700", "Smooth (0.7 s)") },
+                        recenterMs,
+                        delegate(string v) { recenterMs = v; SaveLauncherConfig(); }));
+                    inputCount += 4;
+                }
                 if (MatchesFilter(filter, "Button Prompts Icons", "LARP_PROMPTS", promptStyle))
                 {
                     inputCard.Children.Add(MakeTitledComboRow(
@@ -5576,6 +5616,18 @@ public class SanLauncherWindow : Window
         if (silentAdvisor) psi.EnvironmentVariables["LARP_NO_ADVISOR"] = "1";
         else psi.EnvironmentVariables.Remove("LARP_NO_ADVISOR");
 
+        if (recenterEnabled && (recenterPad != "none" || recenterKey != "0"))
+        {
+            psi.EnvironmentVariables["LARP_VEHICLE_RECENTER"] = "1";
+            psi.EnvironmentVariables["LARP_RECENTER_PAD"] = recenterPad;
+            psi.EnvironmentVariables["LARP_RECENTER_KEY"] = recenterKey;
+            psi.EnvironmentVariables["LARP_RECENTER_MS"] = recenterMs;
+        }
+        else
+        {
+            psi.EnvironmentVariables.Remove("LARP_VEHICLE_RECENTER");
+        }
+
         if (Directory.Exists(fsrDir)) psi.EnvironmentVariables["LARP_FSR_PATH"] = fsrDir;
         if (Directory.Exists(shaderDir)) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = shaderDir;
         if (File.Exists(System.IO.Path.Combine(binDir, "SDL3.dll"))) psi.EnvironmentVariables["LARP_SDL_PATH"] = binDir;
@@ -6955,6 +7007,10 @@ public class SanLauncherWindow : Window
                 "perf_overlay=" + (perfOverlay ? "1" : "0"),
                 "dred=" + (dredEnabled ? "1" : "0"),
                 "disable_watchdog=" + (disableWatchdog ? "1" : "0"),
+                "recenter_enabled=" + (recenterEnabled ? "1" : "0"),
+                "recenter_pad=" + recenterPad,
+                "recenter_key=" + recenterKey,
+                "recenter_ms=" + recenterMs,
                 "silent_advisor=" + (silentAdvisor ? "1" : "0"),
                 "skip_intro=" + (skipIntro ? "1" : "0"),
                 "auto_check_updates=" + (autoCheckUpdates ? "1" : "0"),
@@ -7025,6 +7081,10 @@ public class SanLauncherWindow : Window
                 else if (k == "perf_overlay") perfOverlay = (v == "1");
                 else if (k == "dred") dredEnabled = (v != "0");
                 else if (k == "disable_watchdog") disableWatchdog = (v == "1");
+                else if (k == "recenter_enabled") recenterEnabled = (v == "1");
+                else if (k == "recenter_pad" && v.Length > 0 && v.Length <= 16) recenterPad = v;
+                else if (k == "recenter_key") { int vk; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out vk) && vk >= 0 && vk <= 254) recenterKey = vk.ToString(CultureInfo.InvariantCulture); }
+                else if (k == "recenter_ms") { int ms; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ms) && ms >= 100 && ms <= 2000) recenterMs = ms.ToString(CultureInfo.InvariantCulture); }
                 else if (k == "silent_advisor") silentAdvisor = (v == "1");
                 else if (k == "skip_intro") skipIntro = (v == "1");
                 else if (k == "auto_check_updates") autoCheckUpdates = (v != "0");
@@ -7074,6 +7134,46 @@ public class SanLauncherWindow : Window
         tb.SetResourceReference(TextBlock.ForegroundProperty, fgRes);
         pill.Child = tb;
         return pill;
+    }
+
+    private static object[] RecenterPadChoices()
+    {
+        return new object[] {
+            new ComboChoice("none", "None"),
+            new ComboChoice("a", "A / Cross"), new ComboChoice("b", "B / Circle"),
+            new ComboChoice("x", "X / Square"), new ComboChoice("y", "Y / Triangle"),
+            new ComboChoice("lb", "LB / L1"), new ComboChoice("rb", "RB / R1"),
+            new ComboChoice("lt", "LT / L2"), new ComboChoice("rt", "RT / R2"),
+            new ComboChoice("ls", "Left Stick Click / L3"), new ComboChoice("rs", "Right Stick Click / R3"),
+            new ComboChoice("view", "View / Share"), new ComboChoice("menu", "Menu / Options"),
+            new ComboChoice("up", "D-pad Up"), new ComboChoice("down", "D-pad Down"),
+            new ComboChoice("left", "D-pad Left"), new ComboChoice("right", "D-pad Right") };
+    }
+
+    private static object[] RecenterKeyChoices()
+    {
+        List<object> keys = new List<object>();
+        keys.Add(new ComboChoice("0", "None"));
+        for (char c = 'A'; c <= 'Z'; c++)
+            keys.Add(new ComboChoice(((int)c).ToString(CultureInfo.InvariantCulture), c.ToString()));
+        for (char c = '0'; c <= '9'; c++)
+            keys.Add(new ComboChoice(((int)c).ToString(CultureInfo.InvariantCulture), c.ToString()));
+        // F1 to F5, F11, F12 (F6 to F10 are the layer's own keys).
+        int[] fkeys = new int[] { 1, 2, 3, 4, 5, 11, 12 };
+        foreach (int f in fkeys)
+            keys.Add(new ComboChoice((0x6F + f).ToString(CultureInfo.InvariantCulture), "F" + f.ToString(CultureInfo.InvariantCulture)));
+        keys.Add(new ComboChoice("32", "Space"));
+        keys.Add(new ComboChoice("9", "Tab"));
+        keys.Add(new ComboChoice("20", "Caps Lock"));
+        keys.Add(new ComboChoice("192", "` (Backtick)"));
+        keys.Add(new ComboChoice("220", "\\ (Backslash)"));
+        keys.Add(new ComboChoice("45", "Insert"));
+        keys.Add(new ComboChoice("46", "Delete"));
+        keys.Add(new ComboChoice("36", "Home"));
+        keys.Add(new ComboChoice("35", "End"));
+        for (int n = 0; n <= 9; n++)
+            keys.Add(new ComboChoice((0x60 + n).ToString(CultureInfo.InvariantCulture), "Numpad " + n.ToString(CultureInfo.InvariantCulture)));
+        return keys.ToArray();
     }
 
     private UIElement MakeTitledComboRow(string title, string subtitle, string tooltip, object[] items, string selected, Action<string> onChange)
