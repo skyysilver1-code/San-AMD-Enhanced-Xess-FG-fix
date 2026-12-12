@@ -1,0 +1,63 @@
+name: Symbolize
+
+# Resolves larp.exe+0x... offsets from a crash or stall log against a build's
+# larp.pdb (the "-symbols" artifact of a Build & Release run), and commits
+# the result to the symbolize-out branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build & Release run id whose -symbols artifact to use"
+        required: true
+      addresses:
+        description: "larp.exe offsets, space separated (0x1234 0x5678)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  symbolize:
+    runs-on: windows-latest
+    steps:
+      - name: Download symbols
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-symbols"
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sym
+          merge-multiple: true
+
+      - name: Resolve
+        shell: pwsh
+        run: |
+          $sym = Get-ChildItem -Recurse sym | Select-Object -ExpandProperty FullName
+          $sym | Out-String | Write-Host
+          $exe = (Get-ChildItem -Recurse sym -Filter larp.exe | Select-Object -First 1).FullName
+          $llvm = "C:\Program Files\LLVM\bin\llvm-symbolizer.exe"
+          if (-not (Test-Path $llvm)) { $llvm = (Get-Command llvm-symbolizer -ErrorAction SilentlyContinue).Source }
+          $base = [UInt64]"0x140000000"
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($a in ("${{ inputs.addresses }}" -split '\s+' | Where-Object { $_ })) {
+            $va = "0x{0:x}" -f ($base + [Convert]::ToUInt64($a.Replace("0x",""), 16))
+            $r = & $llvm --obj="$exe" --inlining --functions=linkage --demangle $va 2>&1 | Out-String
+            $out.Add("== larp.exe+$a ($va)")
+            $out.Add($r.TrimEnd())
+          }
+          $out | Set-Content -Encoding utf8 symbolized.txt
+          Get-Content symbolized.txt | Write-Host
+
+      - name: Commit result
+        shell: pwsh
+        run: |
+          git init -q out
+          Set-Location out
+          git config user.name "symbolize"
+          git config user.email "symbolize@users.noreply.github.com"
+          Copy-Item ..\symbolized.txt "run-${{ inputs.run_id }}.txt"
+          git add -A
+          git commit -q -m "symbolized against run ${{ inputs.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:symbolize-out
