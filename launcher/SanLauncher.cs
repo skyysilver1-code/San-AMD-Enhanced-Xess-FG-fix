@@ -1245,7 +1245,16 @@ public class SanLauncherWindow : Window
     private void ApplyAmdGpuGuardrails(ProcessStartInfo psi)
     {
         if (psi == null) return;
-        if (IsNonRdna4AmdGpu())
+        if (IsRdna3Gpu())
+        {
+            // FSR 4 patch: AMD's bundled upscaler (FSR 4.1.x) ships an official INT8 model for RX 7000
+            // (FSR SDK 2.3+). Ask for FSR 4; if the runtime does not offer it, larp falls back to its default.
+            // A user-level LARP_FSR_VERSION (e.g. 3.1) still wins. Frame generation stays on FSR 3.1.
+            string userFsr = Environment.GetEnvironmentVariable("LARP_FSR_VERSION");
+            psi.EnvironmentVariables["LARP_FSR_VERSION"] = string.IsNullOrWhiteSpace(userFsr) ? "4" : userFsr.Trim();
+            psi.EnvironmentVariables["LARP_FSR_FG_VERSION"] = "3.1";
+        }
+        else if (IsNonRdna4AmdGpu())
         {
             psi.EnvironmentVariables["LARP_FSR_VERSION"] = "3.1";
             psi.EnvironmentVariables["LARP_FSR_FG_VERSION"] = "3.1";
@@ -1312,6 +1321,13 @@ public class SanLauncherWindow : Window
         }
         if (IsRdna3Gpu())
         {
+            string userFsrLabel = Environment.GetEnvironmentVariable("LARP_FSR_VERSION");
+            bool userForced3 = !string.IsNullOrWhiteSpace(userFsrLabel) && userFsrLabel.Trim().StartsWith("3", StringComparison.Ordinal);
+            if (major >= 4 && !userForced3)
+            {
+                detail = "Upscaler DLL " + (string.IsNullOrEmpty(dllVerStr) ? "4.x" : dllVerStr) + " (RDNA 3 - FSR 4 INT8; frame generation stays FSR 3.1)";
+                return "AMD FSR 4 (INT8)";
+            }
             detail = "RDNA 3 (RX 7000) guardrail: safe FSR 3.1 default";
             return "AMD FSR 3.1";
         }
@@ -3767,7 +3783,7 @@ public class SanLauncherWindow : Window
 
                 string upscalerPillText = string.Equals(upscalerChoice, "off", StringComparison.OrdinalIgnoreCase)
                     ? "Upscaler Off"
-                    : (IsRdna4Gpu() && fsrReady && fsrLabel.IndexOf("FSR 4", StringComparison.OrdinalIgnoreCase) >= 0 ? "FSR 4" : "FSR 3.1");
+                    : ((IsRdna4Gpu() || IsRdna3Gpu()) && fsrReady && fsrLabel.IndexOf("FSR 4", StringComparison.OrdinalIgnoreCase) >= 0 ? "FSR 4" : "FSR 3.1");
                 string upscalerBg = string.Equals(upscalerChoice, "off", StringComparison.OrdinalIgnoreCase) ? "BgPill" : (fsrReady ? "OkSoft" : "WarnSoft");
                 string upscalerFg = string.Equals(upscalerChoice, "off", StringComparison.OrdinalIgnoreCase) ? "FgMuted" : (fsrReady ? "OkGreen" : "WarnAmber");
                 string upscalerBr = string.Equals(upscalerChoice, "off", StringComparison.OrdinalIgnoreCase) ? "BorderSub" : (fsrReady ? "OkGreen" : "WarnAmber");
@@ -3783,9 +3799,9 @@ public class SanLauncherWindow : Window
                 else if (IsRdna3Gpu())
                 {
                     pnlPlayStatusPills.Children.Add(MakeStatusPill(
-                        "RDNA 3 Safe FSR",
+                        "RDNA 3 FSR 4",
                         "BgPill", "BorderSub", "FgSecondary",
-                        "Active automatically for RX 7000 (RDNA 3): defaults upscaler and frame generation to FSR 3.1."));
+                        "FSR 4 patch for RX 7000 (RDNA 3): upscaler asks for FSR 4 (INT8); frame generation stays on FSR 3.1. Set a user environment variable LARP_FSR_VERSION=3.1 to go back."));
                 }
 
                 if (IsIntelGpu())
