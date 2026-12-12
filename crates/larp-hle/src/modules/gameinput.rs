@@ -288,6 +288,24 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+/// R1 / R2 (RB / RT) swapped on the host's pads while the player holds a
+/// weapon on foot (`LARP_SWAP_SHOULDERS_ARMED=1`): RB pulls the trigger
+/// fully, RT past half presses the shoulder. Unarmed, in a vehicle, and in
+/// menus the pads stay as they are.
+fn shoulder_swap((mut pads, keys): ([Option<PadState>; PADS], Vec<KeyState>)) -> ([Option<PadState>; PADS], Vec<KeyState>) {
+    use crate::vehicle_cam;
+    if !vehicle_cam::swap_shoulders_wanted() || !vehicle_cam::armed_on_foot() {
+        return (pads, keys);
+    }
+    for pad in pads.iter_mut().flatten() {
+        let shoulder = pad.buttons & RIGHT_SHOULDER != 0;
+        let trigger = pad.right_trigger > 0.5;
+        pad.buttons = (pad.buttons & !RIGHT_SHOULDER) | if trigger { RIGHT_SHOULDER } else { 0 };
+        pad.right_trigger = if shoulder { 1.0 } else { 0.0 };
+    }
+    (pads, keys)
+}
+
 /// The vehicle camera recenter's share of a poll (`crate::vehicle_cam`): a
 /// press of the bound button or key asks for a recenter, and while the
 /// player is in a vehicle the title is not given it (on foot it is).
@@ -713,7 +731,7 @@ impl Hub {
         };
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
-        let (pads, keys) = recenter_input(held_at_menu(menu_input(pads, perf_key(keys))));
+        let (pads, keys) = shoulder_swap(recenter_input(held_at_menu(menu_input(pads, perf_key(keys)))));
         let events = self.state().poll(&self.devices, pads, keys);
         stats::polled();
         self.deliver(events);

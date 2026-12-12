@@ -11,10 +11,13 @@
 //!   (300 by default): eased in and out, not a snap.
 //!
 //! In a vehicle, a press swings the follow camera back behind the vehicle:
-//! the auto-center's heading and pitch (relative to the vehicle) go from
-//! where they are to 0 along a smoothstep curve over `LARP_RECENTER_MS`, its
-//! springs at rest on the way, and the title's own camera carries on from
-//! there. While the player is in a vehicle the bound button or key is not
+//! the auto-center's heading (a world heading: 0 north, radians) goes from
+//! where it is to the vehicle's own heading, the short way round and
+//! following the vehicle as it turns, and its pitch to level, along a
+//! smoothstep curve over `LARP_RECENTER_MS`, its springs at rest on the way;
+//! the title's own camera carries on from there. The vehicle's heading comes
+//! from its rotation matrix, found in the vehicle's entity by its shape (three
+//! unit rows at right angles, one of them up) at each press ([`vehicle_heading`]). While the player is in a vehicle the bound button or key is not
 //! given to the title (on foot it is, as before).
 //!
 //! The hook is the follow camera's call to its auto-center update
@@ -53,6 +56,9 @@ const PED_COMP_POOLS: usize = 0x0abb_eee8;
 const PED_COMP_VEH_ALT: usize = 0x46;
 const PED_COMP_VEHICLE: usize = 0x47;
 const PED_IN_VEHICLE_BIT: u32 = 0x20;
+const PED_COMP_WEAPON: usize = 0x4b;
+const PED_WEAPON_HASH_OFF: u64 = 0x1714;
+const WEAPON_UNARMED_HASH: u32 = 0xa271_9263;
 
 /// The controller buttons a binding can name (the title's GameInput bits),
 /// and the two triggers.
@@ -76,8 +82,23 @@ static AFTER: AtomicUsize = AtomicUsize::new(0);
 /// A press waiting for the next auto-center update.
 static REQUEST: AtomicBool = AtomicBool::new(false);
 
-/// A swing under way: `(auto_center, start, heading, pitch)`.
-static SWING: Mutex<Option<(u64, Instant, f32, f32)>> = Mutex::new(None);
+/// A swing under way: `(auto_center, start, heading, pitch, vehicle, matrix offset)`.
+static SWING: Mutex<Option<(u64, Instant, f32, f32, u64, Located)>> = Mutex::new(None);
+
+/// Where a vehicle's rotation matrix was found: at `offset` in the entity, or
+/// at `offset` in the block a pointer at `via` in the entity points to;
+/// `stride` 16 (rows of four floats) or 12; `forward` the row that looks ahead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Located {
+    via: Option<u64>,
+    offset: u64,
+    stride: u64,
+    forward: u8,
+}
+
+/// The image when it is build 1.0.2.1 (0: not known), for the seat and
+/// weapon reads whether or not the recenter hook is in.
+static IMAGE: AtomicUsize = AtomicUsize::new(0);
 
 thread_local! {
     /// Auto-center updates under way on this thread: `(real_ret, auto_center, flag)`.
@@ -180,6 +201,9 @@ fn ptr_ok_u16(at: u64) -> bool {
 /// # Safety
 /// `base` is the mapped title image and no title thread runs yet.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
+    if blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
+        IMAGE.store(base, Ordering::Release);
+    }
     let Some(b) = binding() else {
         if enabled() {
             tracing::warn!("vehicle recenter: on, but no button (LARP_RECENTER_PAD) or key (LARP_RECENTER_KEY) bound");
@@ -271,35 +295,175 @@ fn swing(ac: u64, flag: u64) {
     }
     let mut swing = SWING.lock().unwrap_or_else(|e| e.into_inner());
     if REQUEST.swap(false, Ordering::AcqRel) {
-        match current(ac) {
+        let now = current(ac);
+        let veh = vehicle();
+        let found = veh.and_then(locate_matrix);
+        match (now, veh, found) {
             // Out of range: not angles in radians; nothing is changed.
-            Some((h, p)) if h.abs() <= 4.0 * std::f32::consts::PI && p.abs() <= std::f32::consts::PI => {
-                let h0 = wrap(h);
-                tracing::info!(heading = h, pitch = p, "vehicle recenter: swing back from");
-                *swing = Some((ac, Instant::now(), h0, p));
+            (Some((h, p)), Some(veh), Some(at)) if h.abs() <= 4.0 * std::f32::consts::PI && p.abs() <= std::f32::consts::PI => {
+                let target = heading_at(veh, at);
+                tracing::info!(heading = h, pitch = p, vehicle_heading = ?target, matrix = ?at, "vehicle recenter: swing back from");
+                if target.is_some() {
+                    *swing = Some((ac, Instant::now(), wrap(h), p, veh, at));
+                }
             }
-            other => {
-                tracing::info!(?other, "vehicle recenter: the camera's heading / pitch were not readable; no swing");
+            (now, veh, found) => {
+                let dump = veh.map(dump_floats).unwrap_or_default();
+                tracing::info!(camera = ?now, vehicle = ?veh.map(|v| format!("{v:#x}")), matrix = ?found, first_floats = %dump,
+                    "vehicle recenter: the camera or the vehicle's heading was not found; no swing");
             }
         }
     }
-    let Some((at, start, h0, p0)) = *swing else { return };
-    if at != ac {
-        // Another camera now: the swing is left.
+    let Some((at, start, h0, p0, veh, located)) = *swing else { return };
+    if at != ac || vehicle() != Some(veh) {
+        // Another camera or vehicle now: the swing is left.
         *swing = None;
         return;
     }
-    if !in_vehicle() {
+    let Some(target) = heading_at(veh, located) else {
         *swing = None;
         return;
-    }
+    };
     let t = start.elapsed().as_secs_f32() / duration_s();
-    let left = 1.0 - smoothstep(t);
+    let s = smoothstep(t);
+    // Toward where the vehicle faces now (it may be turning), the short way.
+    let h = wrap(h0 + wrap(target - h0) * s);
+    let p = p0 * (1.0 - s);
     // SAFETY: `ac` is the live auto-center whose update just returned.
-    unsafe { hold(ac, h0 * left, p0 * left) };
+    unsafe { hold(ac, h, p) };
     if t >= 1.0 {
         *swing = None;
     }
+}
+
+/// The first 64 floats of the entity at `veh`, for the log when no matrix is found.
+fn dump_floats(veh: u64) -> String {
+    let mut out = String::new();
+    if !readable(veh, 0x100) {
+        return out;
+    }
+    for i in 0..64u64 {
+        // SAFETY: a checked vehicle entity, which is longer than 0x100 bytes.
+        let f = unsafe { ((veh + i * 4) as *const f32).read_unaligned() };
+        out.push_str(&format!("{:#x}:{f:.3} ", i * 4));
+    }
+    out
+}
+
+/// `[at, at + len)` is committed, readable memory (one region).
+fn readable(at: u64, len: u64) -> bool {
+    use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_GUARD, PAGE_NOACCESS, VirtualQuery};
+    // SAFETY: a query; `info` is the system's layout.
+    let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    let got = unsafe { VirtualQuery(at as *const std::ffi::c_void, &mut info, size_of::<MEMORY_BASIC_INFORMATION>()) };
+    if got == 0 || info.State != MEM_COMMIT || info.Protect & (PAGE_NOACCESS | PAGE_GUARD) != 0 || info.Protect == 0 {
+        return false;
+    }
+    let end = info.BaseAddress as u64 + info.RegionSize as u64;
+    at.checked_add(len).is_some_and(|e| e <= end)
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+/// Three rows of a rotation in `block` at `offset` with `stride`, when they
+/// are one: unit length, at right angles, the third pointing up (z > 0.5).
+/// The row that looks ahead: the second where first x second = third
+/// (right, forward, up), else the first (forward, right, up).
+fn rotation_at(read: &dyn Fn(u64) -> f32, offset: u64, stride: u64) -> Option<u8> {
+    let row = |i: u64| [read(offset + i * stride), read(offset + i * stride + 4), read(offset + i * stride + 8)];
+    let (a, b, c) = (row(0), row(1), row(2));
+    if [a, b, c].iter().flatten().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let unit = |v: [f32; 3]| (dot(v, v) - 1.0).abs() < 0.03;
+    if !unit(a) || !unit(b) || !unit(c) || dot(a, b).abs() > 0.03 || dot(a, c).abs() > 0.03 || dot(b, c).abs() > 0.03 {
+        return None;
+    }
+    if c[2] < 0.5 {
+        return None;
+    }
+    // Not the identity's neighbourhood alone (an unset matrix): a real car's
+    // forward row is almost never exactly an axis.
+    let n = cross(a, b);
+    if dot(n, c) > 0.97 {
+        Some(1)
+    } else if dot(n, c) < -0.97 {
+        Some(0)
+    } else {
+        None
+    }
+}
+
+/// Where the rotation of the vehicle at `veh` is: in the entity's first 0x300
+/// bytes, or in the first 0x100 bytes of a block one of its first 0x100 bytes
+/// of pointers points to.
+fn locate_matrix(veh: u64) -> Option<Located> {
+    if !readable(veh, 0x300) {
+        return None;
+    }
+    // SAFETY: a checked vehicle entity (at least 0x300 bytes, as RAGE's), read only.
+    let direct = |at: u64| unsafe { ((veh + at) as *const f32).read_unaligned() };
+    for stride in [16u64, 12] {
+        let mut offset = 0;
+        while offset + 2 * stride + 12 <= 0x300 {
+            if let Some(forward) = rotation_at(&direct, offset, stride) {
+                return Some(Located { via: None, offset, stride, forward });
+            }
+            offset += 4;
+        }
+    }
+    for via in (0..0x100u64).step_by(8) {
+        // SAFETY: as above.
+        let block = unsafe { ((veh + via) as *const u64).read_unaligned() };
+        if !ptr_ok(block) || block == veh || !readable(block, 0x100) {
+            continue;
+        }
+        // SAFETY: a pointer-shaped value from the entity; only blocks the
+        // title keeps mapped are read (a heap pointer in the entity).
+        let read = |at: u64| unsafe { ((block + at) as *const f32).read_unaligned() };
+        for stride in [16u64, 12] {
+            let mut offset = 0;
+            while offset + 2 * stride + 12 <= 0x100 {
+                if let Some(forward) = rotation_at(&read, offset, stride) {
+                    return Some(Located { via: Some(via), offset, stride, forward });
+                }
+                offset += 4;
+            }
+        }
+    }
+    None
+}
+
+/// The heading (0 north, radians, counter-clockwise) the vehicle at `veh`
+/// faces, from its rotation found at `at`; none once it no longer reads as one.
+fn heading_at(veh: u64, at: Located) -> Option<f32> {
+    let block = match at.via {
+        None if readable(veh, 0x300) => veh,
+        None => return None,
+        Some(via) => {
+            // SAFETY: as in `locate_matrix`.
+            let block = unsafe { ((veh + via) as *const u64).read_unaligned() };
+            if !ptr_ok(block) || !readable(block, 0x100) {
+                return None;
+            }
+            block
+        }
+    };
+    // SAFETY: as in `locate_matrix`.
+    let read = |o: u64| unsafe { ((block + o) as *const f32).read_unaligned() };
+    if rotation_at(&read, at.offset, at.stride) != Some(at.forward) {
+        return None;
+    }
+    let f = at.offset + u64::from(at.forward) * at.stride;
+    let (fx, fy) = (read(f), read(f + 4));
+    // GTA's heading: forward = (-sin h, cos h).
+    Some((-fx).atan2(fy))
 }
 
 /// A damped spring (0x1c bytes) at rest at `val`.
@@ -352,24 +516,77 @@ fn in_play(base: usize) -> bool {
 
 /// The local player sits in a vehicle (any seat), in play.
 pub fn in_vehicle() -> bool {
-    let base = BASE.load(Ordering::Acquire);
+    vehicle().is_some()
+}
+
+/// The vehicle the local player sits in (any seat), in play.
+fn vehicle() -> Option<u64> {
+    let base = IMAGE.load(Ordering::Acquire);
     if base == 0 || !in_play(base) {
-        return false;
+        return None;
     }
     // SAFETY: the 1.0.2.1 image's local player, each pointer checked.
     unsafe {
         let player = ((base + LOCAL_PLAYER) as *const u64).read_unaligned();
         if !ptr_ok(player) {
+            return None;
+        }
+        let ped_handle = ((player + 0x9c) as *const u32).read_unaligned();
+        vehicle_ped_is_in(base, player, ped_handle)
+    }
+}
+
+/// The local player is on foot (no vehicle) and holds a weapon, in play
+/// (`LARP_SWAP_SHOULDERS_ARMED`, `gameinput`).
+pub fn armed_on_foot() -> bool {
+    let base = IMAGE.load(Ordering::Acquire);
+    if base == 0 || !in_play(base) || vehicle().is_some() {
+        return false;
+    }
+    // SAFETY: the 1.0.2.1 image's local player and its weapon component
+    // (`0x4b`, the hash at `+0x1714`, larp's `vehicle.rs`), each pointer checked.
+    unsafe {
+        let player = ((base + LOCAL_PLAYER) as *const u64).read_unaligned();
+        if !ptr_ok(player) || ((player + 0x30) as *const u8).read() != ENTITY_TYPE_PED {
             return false;
         }
         let ped_handle = ((player + 0x9c) as *const u32).read_unaligned();
-        vehicle_ped_is_in(base, player, ped_handle).is_some()
+        let Some((comp, size)) = ped_comp_sized(base, ped_handle, PED_COMP_WEAPON) else {
+            return false;
+        };
+        if size < PED_WEAPON_HASH_OFF + 4 {
+            return false;
+        }
+        let hash = ((comp + PED_WEAPON_HASH_OFF) as *const u32).read_unaligned();
+        hash != 0 && hash != WEAPON_UNARMED_HASH
     }
+}
+
+/// The shoulders swap is asked for (`LARP_SWAP_SHOULDERS_ARMED=1`).
+pub fn swap_shoulders_wanted() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = matches!(
+            std::env::var("LARP_SWAP_SHOULDERS_ARMED").ok().as_deref().map(str::trim),
+            Some("1" | "true" | "on" | "yes")
+        );
+        if on {
+            tracing::info!("input: R1 / R2 (RB / RT) swapped while holding a weapon on foot (LARP_SWAP_SHOULDERS_ARMED=1)");
+        }
+        on
+    })
 }
 
 /// # Safety
 /// `map` and `pools` may be any values.
 unsafe fn ecs_slot_ptr(ent_idx: usize, stride: usize, map: u64, pools: u64, comp_id: usize) -> Option<u64> {
+    // SAFETY: forwarded.
+    unsafe { ecs_slot_ptr_sized(ent_idx, stride, map, pools, comp_id).map(|(c, _)| c) }
+}
+
+/// # Safety
+/// `map` and `pools` may be any values.
+unsafe fn ecs_slot_ptr_sized(ent_idx: usize, stride: usize, map: u64, pools: u64, comp_id: usize) -> Option<(u64, u64)> {
     if ent_idx == INVALID_HANDLE_IDX as usize || !(1..=512).contains(&stride) || comp_id >= stride || !ptr_ok_u16(map) || !ptr_ok(pools) {
         return None;
     }
@@ -385,13 +602,20 @@ unsafe fn ecs_slot_ptr(ent_idx: usize, stride: usize, map: u64, pools: u64, comp
             return None;
         }
         let comp = pool_base.checked_add(u64::from(slot).checked_mul(elem_size)?)?;
-        ptr_ok(comp).then_some(comp)
+        ptr_ok(comp).then_some((comp, elem_size))
     }
 }
 
 /// # Safety
 /// `base` is the 1.0.2.1 image.
 unsafe fn ped_comp(base: usize, ped_handle: u32, comp_id: usize) -> Option<u64> {
+    // SAFETY: forwarded.
+    unsafe { ped_comp_sized(base, ped_handle, comp_id).map(|(c, _)| c) }
+}
+
+/// # Safety
+/// `base` is the 1.0.2.1 image.
+unsafe fn ped_comp_sized(base: usize, ped_handle: u32, comp_id: usize) -> Option<(u64, u64)> {
     if (ped_handle & 0x003e_0000) != 0x0006_0000 {
         return None;
     }
@@ -400,7 +624,7 @@ unsafe fn ped_comp(base: usize, ped_handle: u32, comp_id: usize) -> Option<u64> 
         let stride = ((base + PED_COMP_STRIDE) as *const u32).read_unaligned() as usize;
         let map = ((base + PED_COMP_MAP) as *const u64).read_unaligned();
         let pools = ((base + PED_COMP_POOLS) as *const u64).read_unaligned();
-        ecs_slot_ptr((ped_handle & INVALID_HANDLE_IDX) as usize, stride, map, pools, comp_id)
+        ecs_slot_ptr_sized((ped_handle & INVALID_HANDLE_IDX) as usize, stride, map, pools, comp_id)
     }
 }
 
@@ -445,6 +669,22 @@ mod tests {
         assert_eq!(parse_key("0x52"), Some(0x52));
         assert_eq!(parse_key("0"), None);
         assert_eq!(parse_key("300"), None);
+    }
+
+    #[test]
+    fn a_rotation_is_found_and_its_forward_row_read() {
+        // A car facing west (heading +90 degrees): forward (-1, 0, 0).
+        let (right, fwd, up) = ([0.0f32, 1.0, 0.0], [-1.0f32, 0.0, 0.0], [0.0f32, 0.0, 1.0]);
+        let mut block = [0.0f32; 32];
+        block[4..7].copy_from_slice(&right);
+        block[8..11].copy_from_slice(&fwd);
+        block[12..15].copy_from_slice(&up);
+        let read = |o: u64| block[(o / 4) as usize];
+        assert_eq!(rotation_at(&read, 16, 16), Some(1));
+        assert_eq!(rotation_at(&read, 0, 16), None);
+        let (fx, fy) = (block[8], block[9]);
+        let h = (-fx).atan2(fy);
+        assert!((h - std::f32::consts::FRAC_PI_2).abs() < 1e-5);
     }
 
     #[test]

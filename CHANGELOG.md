@@ -3,6 +3,14 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.3] - 2026-12-12
+
+### Fixed
+- **Vehicle camera recenter turned the camera north.** The auto-center's heading is a world heading (0 = north), not one relative to the vehicle. A press now swings the camera to the vehicle's own heading (found from the vehicle's rotation matrix), the short way round, and follows the vehicle if it turns during the swing. Each press logs the vehicle heading and where its matrix was found; when it cannot find it, it logs the vehicle's first bytes instead and leaves the camera alone.
+
+### Added
+- **Swap R1 / R2 When Armed** (Launcher -> Settings -> Gameplay & Input, `LARP_SWAP_SHOULDERS_ARMED=1`): on the controller, R1 (RB) and R2 (RT) trade places while you hold a weapon on foot. Unarmed, in a vehicle and in menus nothing changes. The weapon read is larp's (`vehicle.rs`).
+
 ## [1.4.1] - 2026-12-12
 
 ### Added

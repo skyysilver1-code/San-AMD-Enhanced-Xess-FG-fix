@@ -222,6 +222,8 @@ public class SanLauncherWindow : Window
     private string recenterPad = "none";
     private string recenterKey = "0";
     private string recenterMs = "300";
+    // R1 / R2 swapped while holding a weapon on foot (LARP_SWAP_SHOULDERS_ARMED).
+    private bool swapShouldersArmed = false;
     private bool silentAdvisor = false;
     private bool skipIntro = false;
     private bool autoCheckUpdates = true;
@@ -3411,6 +3413,16 @@ public class SanLauncherWindow : Window
                         delegate(string v) { recenterMs = v; SaveLauncherConfig(); }));
                     inputCount += 4;
                 }
+                if (MatchesFilter(filter, "Swap R1 R2 RB RT Shoot Cover Weapon", "LARP_SWAP_SHOULDERS_ARMED", ""))
+                {
+                    inputCard.Children.Add(MakeTitledToggleRow(
+                        "Swap R1 / R2 When Armed",
+                        "Controller: R1 (RB) and R2 (RT) trade places while you hold a weapon on foot, e.g. shoot on R1 and take cover on R2. Unarmed and in vehicles they stay as they are.",
+                        "Env: LARP_SWAP_SHOULDERS_ARMED=1",
+                        swapShouldersArmed,
+                        delegate(bool b) { swapShouldersArmed = b; SaveLauncherConfig(); RefreshAll(); }));
+                    inputCount++;
+                }
                 if (MatchesFilter(filter, "Button Prompts Icons", "LARP_PROMPTS", promptStyle))
                 {
                     inputCard.Children.Add(MakeTitledComboRow(
@@ -5628,6 +5640,9 @@ public class SanLauncherWindow : Window
             psi.EnvironmentVariables.Remove("LARP_VEHICLE_RECENTER");
         }
 
+        if (swapShouldersArmed) psi.EnvironmentVariables["LARP_SWAP_SHOULDERS_ARMED"] = "1";
+        else psi.EnvironmentVariables.Remove("LARP_SWAP_SHOULDERS_ARMED");
+
         if (Directory.Exists(fsrDir)) psi.EnvironmentVariables["LARP_FSR_PATH"] = fsrDir;
         if (Directory.Exists(shaderDir)) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = shaderDir;
         if (File.Exists(System.IO.Path.Combine(binDir, "SDL3.dll"))) psi.EnvironmentVariables["LARP_SDL_PATH"] = binDir;
@@ -7011,6 +7026,7 @@ public class SanLauncherWindow : Window
                 "recenter_pad=" + recenterPad,
                 "recenter_key=" + recenterKey,
                 "recenter_ms=" + recenterMs,
+                "swap_shoulders_armed=" + (swapShouldersArmed ? "1" : "0"),
                 "silent_advisor=" + (silentAdvisor ? "1" : "0"),
                 "skip_intro=" + (skipIntro ? "1" : "0"),
                 "auto_check_updates=" + (autoCheckUpdates ? "1" : "0"),
@@ -7082,6 +7098,7 @@ public class SanLauncherWindow : Window
                 else if (k == "dred") dredEnabled = (v != "0");
                 else if (k == "disable_watchdog") disableWatchdog = (v == "1");
                 else if (k == "recenter_enabled") recenterEnabled = (v == "1");
+                else if (k == "swap_shoulders_armed") swapShouldersArmed = (v == "1");
                 else if (k == "recenter_pad" && v.Length > 0 && v.Length <= 16) recenterPad = v;
                 else if (k == "recenter_key") { int vk; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out vk) && vk >= 0 && vk <= 254) recenterKey = vk.ToString(CultureInfo.InvariantCulture); }
                 else if (k == "recenter_ms") { int ms; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out ms) && ms >= 100 && ms <= 2000) recenterMs = ms.ToString(CultureInfo.InvariantCulture); }
