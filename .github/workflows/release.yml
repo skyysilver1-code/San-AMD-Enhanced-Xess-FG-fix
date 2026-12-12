@@ -127,6 +127,31 @@ jobs:
 
           Copy-Item "target\release\larp.exe" "$stage\bin\larp.exe" -Force
           Copy-Item "target\shader-replace\*" "$stage\bin\shader-replace\" -Recurse -Force
+
+          # The cache key: a digest of the sources that decide what the shader
+          # and pipeline caches hold (the translator, the pipeline code, the
+          # replacement shaders). The launcher clears the caches only when it
+          # changes, not on every larp.exe.
+          $keyFiles = @()
+          $keyFiles += Get-ChildItem "crates\larp-shader\src" -Recurse -File
+          $keyFiles += Get-Item "crates\larp-shader\translation-manifest.txt" -ErrorAction SilentlyContinue
+          $keyFiles += Get-ChildItem "crates\larp-gpu\src\pipeline" -Recurse -File
+          foreach ($f in @("pipeline.rs", "root.rs", "rootsize.rs", "signature.rs", "shader_cache.rs", "shader_replace.rs")) {
+            $keyFiles += Get-Item "crates\larp-gpu\src\$f" -ErrorAction SilentlyContinue
+          }
+          if (Test-Path "shaders\replace") { $keyFiles += Get-ChildItem "shaders\replace" -Recurse -File }
+          $root = (Get-Location).Path.TrimEnd('\') + '\'
+          $sha = [System.Security.Cryptography.SHA256]::Create()
+          $ms = New-Object System.IO.MemoryStream
+          foreach ($f in ($keyFiles | Where-Object { $_ } | Sort-Object FullName)) {
+            $rel = [System.Text.Encoding]::UTF8.GetBytes($f.FullName.Substring($root.Length).Replace('\', '/') + "`n")
+            $ms.Write($rel, 0, $rel.Length)
+            $body = $sha.ComputeHash([System.IO.File]::ReadAllBytes($f.FullName))
+            $ms.Write($body, 0, $body.Length)
+          }
+          $cacheKey = -join ($sha.ComputeHash($ms.ToArray())[0..7] | ForEach-Object { $_.ToString("x2") })
+          [System.IO.File]::WriteAllText("$stage\bin\cache_key.txt", $cacheKey, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "cache key: $cacheKey ($($keyFiles.Count) files)"
           Copy-Item "README.md" "$stage\README.md" -Force
           Copy-Item "LICENSE" "$stage\LICENSE" -Force
           [System.IO.File]::WriteAllText("$PWD\$stage\version.txt", "$ver", (New-Object System.Text.UTF8Encoding($false)))

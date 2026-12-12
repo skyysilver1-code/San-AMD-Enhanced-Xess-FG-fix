@@ -5713,6 +5713,20 @@ public class SanLauncherWindow : Window
         bool d3dOk, d3dMismatch;
         string d3dLabel, d3dTag;
         InspectAgilitySdk(out d3dOk, out d3dMismatch, out d3dLabel, out d3dTag);
+        // The release's cache key (bin\cache_key.txt): a digest of the sources that decide
+        // what the shader and pipeline caches hold. An update that does not change them
+        // keeps the caches; larp itself re-checks its blobs against the driver and GPU.
+        try
+        {
+            string keyFile = System.IO.Path.Combine(baseDir, "bin", "cache_key.txt");
+            if (File.Exists(keyFile))
+            {
+                string key = File.ReadAllText(keyFile, Encoding.UTF8).Trim();
+                if (key.Length > 0 && key.Length <= 64)
+                    return "key=" + key + ";d3d=" + d3dTag;
+            }
+        }
+        catch { }
         try
         {
             if (File.Exists(larpExe))
@@ -5770,6 +5784,14 @@ public class SanLauncherWindow : Window
                 string current = File.ReadAllText(stampPath, Encoding.UTF8).Trim();
                 if (string.Equals(current, expected, StringComparison.Ordinal))
                     return;
+                // From an older launcher's stamp (the whole larp.exe) to the cache key: adopted
+                // without clearing. The translations are keyed on the translator's sources and
+                // the pipeline blobs on the driver and GPU by larp itself.
+                if (current.StartsWith("ver=", StringComparison.Ordinal) && expected.StartsWith("key=", StringComparison.Ordinal))
+                {
+                    File.WriteAllText(stampPath, expected, new UTF8Encoding(false));
+                    return;
+                }
 
                 ClearShaderAndPipelineCachesOnly();
                 File.WriteAllText(stampPath, expected, new UTF8Encoding(false));

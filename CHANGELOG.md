@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.5] - 2026-12-12
+
+### Fixed
+- **Every update recompiled all shaders and pipelines.** The launcher stamped the cache with a hash of the whole `larp.exe` and cleared `cache\shaders` and `cache\pipelines` whenever it changed, so any update, even one that changes no shader code, recompiled everything. Releases now carry `bin\cache_key.txt`, a digest of only the sources that decide what those caches hold (the shader translator, the pipeline and root-signature code, the replacement shaders), and the launcher clears the caches only when that key changes. An existing cache stamped by an older launcher is adopted, not cleared. larp still re-checks its pipeline blobs against the driver and GPU, and keys its translations on the translator's sources.
+
 ## [1.4.4] - 2026-12-12
 
 ### Added
