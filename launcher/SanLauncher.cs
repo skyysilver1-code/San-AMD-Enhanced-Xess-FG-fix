@@ -25,6 +25,9 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("San AMD-Enhanced Launcher")]
 [assembly: System.Reflection.AssemblyProduct("San AMD-Enhanced")]
+[assembly: System.Reflection.AssemblyDescription("Launcher and settings for the San AMD-Enhanced larp build (GPL-3.0)")]
+[assembly: System.Reflection.AssemblyCompany("skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix")]
+[assembly: System.Reflection.AssemblyCopyright("GPL-3.0-or-later")]
 [assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 
@@ -4931,14 +4934,15 @@ public class SanLauncherWindow : Window
                     if (warmupRunning || IsLarpProcessRunning())
                         throw new Exception("Update aborted: a game session or shader warmup started during extraction.");
 
-                    string psScript = LaunchPortableUpdateScript(srcRoot, tempWork);
+                    // The new launcher (extracted) copies the update in once this one has exited
+                    // (`--apply-update`, PortableUpdate below), with no script run in between.
+                    string updateHelper = System.IO.Path.Combine(srcRoot, "SanLauncher.exe");
                     Dispatcher.BeginInvoke(new Action(delegate
                     {
                         try
                         {
                             if (warmupRunning || IsLarpProcessRunning())
                             {
-                                try { if (File.Exists(psScript)) File.Delete(psScript); } catch { }
                                 try { if (Directory.Exists(tempWork)) Directory.Delete(tempWork, true); } catch { }
                                 updateInstallRunning = false;
                                 if (pbAppUpdate != null) pbAppUpdate.Visibility = Visibility.Collapsed;
@@ -4947,18 +4951,17 @@ public class SanLauncherWindow : Window
                                 return;
                             }
                             ProcessStartInfo psi = new ProcessStartInfo();
-                            psi.FileName = "powershell.exe";
-                            psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + psScript + "\"";
+                            psi.FileName = updateHelper;
+                            psi.Arguments = "--apply-update " + Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture) +
+                                " " + PortableUpdate.Quote(srcRoot) + " " + PortableUpdate.Quote(NormalizeDirPath(baseDir)) + " " + PortableUpdate.Quote(tempWork);
+                            psi.WorkingDirectory = srcRoot;
                             psi.UseShellExecute = false;
-                            psi.CreateNoWindow = true;
-                            psi.WindowStyle = ProcessWindowStyle.Hidden;
                             Process.Start(psi);
                             windowClosing = true;
                             Application.Current.Shutdown();
                         }
                         catch (Exception ex)
                         {
-                            try { if (File.Exists(psScript)) File.Delete(psScript); } catch { }
                             try { if (Directory.Exists(tempWork)) Directory.Delete(tempWork, true); } catch { }
                             updateInstallRunning = false;
                             if (pbAppUpdate != null) pbAppUpdate.Visibility = Visibility.Collapsed;
@@ -4980,63 +4983,6 @@ public class SanLauncherWindow : Window
                 }));
             }
         });
-    }
-
-    private string LaunchPortableUpdateScript(string srcRoot, string tempWork)
-    {
-        int pid = Process.GetCurrentProcess().Id;
-        string targetDir = NormalizeDirPath(baseDir);
-        string scriptPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SanPortableUpdate_" + Guid.NewGuid().ToString("N") + ".ps1");
-        string escapedPid = pid.ToString(CultureInfo.InvariantCulture);
-        string[] psLines = new string[]
-        {
-            "$ErrorActionPreference = 'Continue'",
-            "$parentPid = " + escapedPid,
-            "$src = '" + srcRoot.Replace("'", "''") + "'",
-            "$dst = '" + targetDir.Replace("'", "''") + "'",
-            "$tmp = '" + tempWork.Replace("'", "''") + "'",
-            "function Copy-WithRetry {",
-            "  param([string]$From, [string]$To)",
-            "  for ($attempt = 1; $attempt -le 10; $attempt++) {",
-            "    try {",
-            "      Copy-Item -LiteralPath $From -Destination $To -Force -ErrorAction Stop",
-            "      return $true",
-            "    } catch {",
-            "      if ($attempt -eq 10) { return $false }",
-            "      Start-Sleep -Milliseconds 300",
-            "    }",
-            "  }",
-            "  return $false",
-            "}",
-            "$deadline = (Get-Date).AddSeconds(30)",
-            "while ((Get-Process -Id $parentPid -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 250 }",
-            "Start-Sleep -Milliseconds 300",
-            "foreach ($dir in @('bin', 'shaders', 'locales')) {",
-            "  $s = Join-Path $src $dir",
-            "  if (Test-Path -LiteralPath $s) {",
-            "    $d = Join-Path $dst $dir",
-            "    New-Item -ItemType Directory -Force -Path $d | Out-Null",
-            "    $sPrefix = $s.TrimEnd('\\') + '\\'",
-            "    Get-ChildItem -LiteralPath $s -Recurse -File | ForEach-Object {",
-            "      $rel = $_.FullName.Substring($sPrefix.Length)",
-            "      $destFile = Join-Path $d $rel",
-            "      $destParent = Split-Path -Parent $destFile",
-            "      if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Force -Path $destParent | Out-Null }",
-            "      Copy-WithRetry -From $_.FullName -To $destFile | Out-Null",
-            "    }",
-            "  }",
-            "}",
-            "foreach ($f in @('version.txt', 'README.md', 'LICENSE', 'SanLauncher.exe')) {",
-            "  $sf = Join-Path $src $f",
-            "  if (Test-Path -LiteralPath $sf) { Copy-WithRetry -From $sf -To (Join-Path $dst $f) | Out-Null }",
-            "}",
-            "$exe = Join-Path $dst 'SanLauncher.exe'",
-            "if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst }",
-            "if (Test-Path -LiteralPath $tmp) { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }",
-            "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue"
-        };
-        File.WriteAllText(scriptPath, string.Join(Environment.NewLine, psLines), new UTF8Encoding(false));
-        return scriptPath;
     }
 
     // ==================== SHADER & PIPELINE WARMUP WITH SMOOTHED ETA ====================
@@ -7962,6 +7908,16 @@ public class SanLauncherWindow : Window
     [STAThread]
     public static void Main()
     {
+        string[] cmd = Environment.GetCommandLineArgs();
+        if (cmd.Length >= 6 && cmd[1] == "--apply-update")
+        {
+            int parentPid;
+            if (int.TryParse(cmd[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out parentPid))
+                PortableUpdate.Apply(parentPid, cmd[3], cmd[4], cmd[5]);
+            return;
+        }
+        if (cmd.Length >= 3 && cmd[1] == "--cleanup-update")
+            PortableUpdate.CleanupLater(cmd[2]);
         EnablePerMonitorDpi();
         try
         {
@@ -7977,5 +7933,133 @@ public class SanLauncherWindow : Window
         {
             MessageBox.Show(ex.ToString(), "SanLauncher Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+}
+
+/// <summary>
+/// Applies a portable update without a script: the new launcher, run from the extracted
+/// update with <c>--apply-update</c>, waits for the old one to exit, copies the update's
+/// files over the install, and starts the installed launcher, which removes the extracted
+/// update (<c>--cleanup-update</c>). Only folders the updater made (SanAmdUpdate_* in the
+/// user's temp folder) and an existing install (a folder with SanLauncher.exe) are used.
+/// </summary>
+internal static class PortableUpdate
+{
+    private static readonly string[] Folders = { "bin", "shaders", "locales" };
+    private static readonly string[] Files = { "version.txt", "README.md", "LICENSE", "SanLauncher.exe" };
+
+    public static string Quote(string path)
+    {
+        // A trailing backslash would escape the closing quote.
+        return "\"" + path.TrimEnd('\\') + "\"";
+    }
+
+    private static bool IsUpdateTemp(string path)
+    {
+        try
+        {
+            string full = System.IO.Path.GetFullPath(path).TrimEnd('\\');
+            string temp = System.IO.Path.GetFullPath(System.IO.Path.GetTempPath()).TrimEnd('\\');
+            return string.Equals(System.IO.Path.GetDirectoryName(full), temp, StringComparison.OrdinalIgnoreCase)
+                && System.IO.Path.GetFileName(full).StartsWith("SanAmdUpdate_", StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    private static bool IsInside(string child, string parent)
+    {
+        try
+        {
+            string c = System.IO.Path.GetFullPath(child).TrimEnd('\\') + "\\";
+            string p = System.IO.Path.GetFullPath(parent).TrimEnd('\\') + "\\";
+            return c.StartsWith(p, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static bool CopyWithRetry(string from, string to)
+    {
+        for (int attempt = 1; attempt <= 10; attempt++)
+        {
+            try
+            {
+                if (File.Exists(to))
+                {
+                    FileAttributes attr = File.GetAttributes(to);
+                    if ((attr & FileAttributes.ReadOnly) != 0)
+                        File.SetAttributes(to, attr & ~FileAttributes.ReadOnly);
+                }
+                File.Copy(from, to, true);
+                return true;
+            }
+            catch
+            {
+                if (attempt == 10) return false;
+                Thread.Sleep(300);
+            }
+        }
+        return false;
+    }
+
+    public static void Apply(int parentPid, string src, string dst, string tmp)
+    {
+        if (!IsUpdateTemp(tmp) || !IsInside(src, tmp) || !Directory.Exists(src)
+            || !File.Exists(System.IO.Path.Combine(dst, "SanLauncher.exe")))
+            return;
+        try
+        {
+            using (Process parent = Process.GetProcessById(parentPid))
+                parent.WaitForExit(30000);
+        }
+        catch { }
+        Thread.Sleep(300);
+        foreach (string dir in Folders)
+        {
+            string s = System.IO.Path.Combine(src, dir);
+            if (!Directory.Exists(s)) continue;
+            string sPrefix = s.TrimEnd('\\') + "\\";
+            foreach (string file in Directory.GetFiles(s, "*", SearchOption.AllDirectories))
+            {
+                string destFile = System.IO.Path.Combine(dst, dir, file.Substring(sPrefix.Length));
+                string destParent = System.IO.Path.GetDirectoryName(destFile);
+                try { Directory.CreateDirectory(destParent); } catch { }
+                CopyWithRetry(file, destFile);
+            }
+        }
+        foreach (string f in Files)
+        {
+            string sf = System.IO.Path.Combine(src, f);
+            if (File.Exists(sf)) CopyWithRetry(sf, System.IO.Path.Combine(dst, f));
+        }
+        try
+        {
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = System.IO.Path.Combine(dst, "SanLauncher.exe");
+            psi.Arguments = "--cleanup-update " + Quote(tmp);
+            psi.WorkingDirectory = dst;
+            psi.UseShellExecute = false;
+            Process.Start(psi);
+        }
+        catch { }
+    }
+
+    public static void CleanupLater(string tmp)
+    {
+        if (!IsUpdateTemp(tmp)) return;
+        Thread t = new Thread(delegate()
+        {
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    if (!Directory.Exists(tmp)) return;
+                    Directory.Delete(tmp, true);
+                    return;
+                }
+                catch { Thread.Sleep(500); }
+            }
+        });
+        t.IsBackground = true;
+        t.Start();
     }
 }

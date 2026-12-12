@@ -108,6 +108,9 @@ jobs:
           $launcherPath = "$PWD\launcher\SanLauncher.cs"
           $launcherSrc = [System.IO.File]::ReadAllText($launcherPath, [System.Text.Encoding]::UTF8)
           $launcherSrc = [regex]::Replace($launcherSrc, 'private const string DefaultAppVersion = "[^"]+";', "private const string DefaultAppVersion = `"$ver`";")
+          $asmVer = (($ver -split '[^0-9.]')[0].Split('.') + @('0','0','0','0'))[0..3] -join '.'
+          $launcherSrc = [regex]::Replace($launcherSrc, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$asmVer`")")
+          $launcherSrc = [regex]::Replace($launcherSrc, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$asmVer`")")
           [System.IO.File]::WriteAllText($launcherPath, $launcherSrc, (New-Object System.Text.UTF8Encoding($false)))
 
           $fw = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
