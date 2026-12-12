@@ -245,12 +245,21 @@ pub(crate) fn heap_grow_one() -> bool {
 }
 
 /// Read-only title textures committed not resident and made resident by the
-/// paging queue, the host queues waiting for it (`crate::residency`,
-/// `LARP_ASYNC_RESIDENT`, default on).
+/// paging queue, the host queues waiting for it (`crate::residency`).
+/// Opt-in (`LARP_ASYNC_RESIDENT=1`): tested by its author on NVIDIA only, and
+/// on an RX 7900 GRE it was on when the device was removed by a page fault
+/// with no list on the copy queue, the queue that uploads into those textures.
 #[inline]
 pub(crate) fn async_resident() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_ASYNC_RESIDENT", "asynchronous residency of new read-only textures")
+    *ON.get_or_init(|| {
+        let on = matches!(
+            std::env::var("LARP_ASYNC_RESIDENT").ok().as_deref().map(str::trim),
+            Some("1" | "true" | "on" | "yes")
+        );
+        tracing::info!("perf: asynchronous residency of new read-only textures (LARP_ASYNC_RESIDENT, opt-in) on={on}");
+        on
+    })
 }
 
 /// Up to 4 empty upload heaps (512 MiB) kept instead of 1, so a burst does

@@ -206,7 +206,7 @@ fn set_pageable(device: &ID3D12Device, pageable: &ID3D12Pageable, priority: Prio
 }
 
 // ---------------------------------------------------------------------------
-// Asynchronous residency (`LARP_ASYNC_RESIDENT`, default on).
+// Asynchronous residency (`LARP_ASYNC_RESIDENT=1`, opt-in).
 //
 // A committed resource is made resident by its creation: the creating thread
 // waits for the paging (and, on NVIDIA's driver, for a lock other creations

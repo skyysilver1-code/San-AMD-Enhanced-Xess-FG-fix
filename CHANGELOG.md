@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.9] - 2026-12-12
+
+### Fixed
+- **GPU device removed (page fault on the copy queue) in fights.** Asynchronous texture residency from 1.3.3 (new read-only textures created not resident, made resident by the paging queue) is now opt-in (`LARP_ASYNC_RESIDENT=1`). It was tested upstream on NVIDIA only, and on an RX 7900 GRE it was on when the device was removed by a page fault with no list on the copy queue, the queue that uploads into those textures. Textures are made resident at creation again, as before 1.3.3. The 1.3.7 freeze fix holds: no stall was recorded in that session.
+
 ## [1.3.7] - 2026-12-12
 
 ### Fixed
