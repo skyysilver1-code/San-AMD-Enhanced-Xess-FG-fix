@@ -3,6 +3,15 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.3] - 2026-12-12
+
+### Fixed
+- **Aim (ADS) / phone hitch, second pass** (port of iPixzl/larp `pr/texture-residency-hitch`, larpcity/larp#3919). Each part has its own switch, default on; set it to `0` to turn it off:
+  - New read-only textures are made resident by the paging queue instead of blocking 100-145 ms on the game's threads (`LARP_ASYNC_RESIDENT`). Every queue submission waits for pending residency.
+  - Placed textures are made ahead, off the flip thread (`LARP_TEXTURE_PRECREATE`); their allocation info is asked once (`LARP_TEXTURE_ALLOC_INFO_CACHE`); the heap search skips heaps that can't fit (`LARP_TEXHEAP_FAST_SEARCH`); mip read buffers are pooled (`LARP_MIPS_READ_POOL`).
+  - Texture-upload arenas: one made at a time, spares kept, the next asked for earlier (`LARP_UPLOAD_ARENA_SHARED`, `LARP_UPLOAD_ARENA_AHEAD`).
+  - Placed-buffer heaps: one created per kind at a time (`LARP_HEAP_GROW_ONE`); up to 4 empty upload heaps kept (`LARP_UPLOAD_HEAP_RETAIN`).
+
 ## [1.3.1] - 2026-12-12
 
 ### Fixed
