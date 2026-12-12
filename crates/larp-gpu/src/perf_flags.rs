@@ -236,13 +236,12 @@ pub(crate) fn upload_arena_shared() -> bool {
 }
 
 /// Heaps of placed buffers (`crate::heaps`): one thread at a time makes a
-/// heap of a kind and the others short of room wait for it; upload heaps are
-/// made ahead in the background when their room runs low
+/// heap of a kind and the others short of room wait for it, up to 2 s
 /// (`LARP_HEAP_GROW_ONE`, default on).
 #[inline]
 pub(crate) fn heap_grow_one() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_HEAP_GROW_ONE", "one heap creation per kind at a time, upload heaps ahead")
+    env_bool(&ON, "LARP_HEAP_GROW_ONE", "one heap creation per kind at a time")
 }
 
 /// Read-only title textures committed not resident and made resident by the
@@ -252,6 +251,23 @@ pub(crate) fn heap_grow_one() -> bool {
 pub(crate) fn async_resident() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     env_bool(&ON, "LARP_ASYNC_RESIDENT", "asynchronous residency of new read-only textures")
+}
+
+/// Up to 4 empty upload heaps (512 MiB) kept instead of 1, so a burst does
+/// not make them again (`LARP_UPLOAD_HEAP_RETAIN`, default on).
+#[inline]
+pub(crate) fn upload_heap_retain() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    env_bool(&ON, "LARP_UPLOAD_HEAP_RETAIN", "empty upload heaps kept (up to 4)")
+}
+
+/// The next texture-upload arena is asked for at a quarter of the current
+/// one's use instead of half, and spares are topped up to 2
+/// (`LARP_UPLOAD_ARENA_AHEAD`, default on).
+#[inline]
+pub(crate) fn upload_arena_ahead() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    env_bool(&ON, "LARP_UPLOAD_ARENA_AHEAD", "upload arenas asked for earlier, spares topped up")
 }
 
 #[cfg(test)]

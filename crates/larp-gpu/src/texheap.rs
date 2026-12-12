@@ -68,6 +68,7 @@ unsafe extern "C" {
     ) -> HRESULT;
     fn larp_d3d12ma_bytes(heaps: *mut c_void, all: *mut u64, taken: *mut u64);
     fn larp_d3d12ma_blocks(heaps: *mut c_void, count: *mut u64, bytes: *mut u64, spare: *mut u64);
+    fn larp_d3d12ma_spares(heaps: *mut c_void, count: u64, max_release: u64) -> i32;
     #[cfg(test)]
     fn larp_d3d12ma_info_key_equal(a: *const D3D12_RESOURCE_DESC, b: *const D3D12_RESOURCE_DESC) -> i32;
 }
@@ -87,7 +88,6 @@ pub(crate) fn info_cache() -> bool {
 fn narrow_search() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     crate::perf_flags::env_bool(&ON, "LARP_TEXHEAP_FAST_SEARCH", "placed textures' heap search narrowed")
-    fn larp_d3d12ma_spares(heaps: *mut c_void, count: u64, max_release: u64) -> i32;
 }
 
 /// Default size of a heap of the pools' (`64 MiB`): used on adapters with

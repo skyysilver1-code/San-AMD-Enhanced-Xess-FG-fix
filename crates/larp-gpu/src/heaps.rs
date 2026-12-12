@@ -105,20 +105,36 @@ struct Pool {
     heaps: Vec<Option<Heap>>,
     /// Said once: no more heaps of this kind can be made.
     refused: bool,
+    /// A take short of room is making a heap of this kind; the others wait
+    /// for it ([`GROWN`]) instead of making one each (`LARP_HEAP_GROW_ONE`).
+    growing: bool,
 }
 // SAFETY: D3D12 heaps are free-threaded.
 unsafe impl Send for Pool {}
 
 static POOLS: Mutex<[Pool; 4]> = Mutex::new([
-    Pool { heaps: Vec::new(), refused: false },
-    Pool { heaps: Vec::new(), refused: false },
-    Pool { heaps: Vec::new(), refused: false },
-    Pool { heaps: Vec::new(), refused: false },
+    Pool { heaps: Vec::new(), refused: false, growing: false },
+    Pool { heaps: Vec::new(), refused: false, growing: false },
+    Pool { heaps: Vec::new(), refused: false, growing: false },
+    Pool { heaps: Vec::new(), refused: false, growing: false },
 ]);
 
 /// Buffers placed, buffers given back, pieces lost (a buffer that took no
 /// private data), heaps released.
 static COUNT: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+
+/// Told when a heap a take was making is installed or refused
+/// ([`Pool::growing`]).
+static GROWN: std::sync::Condvar = std::sync::Condvar::new();
+
+/// How long a take short of room waits for another take's heap before it
+/// makes one of its own.
+const GROW_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Empty upload heaps kept for the next burst (`LARP_UPLOAD_HEAP_RETAIN`):
+/// 512 MiB of the PC's memory at most. Making one again holds the kernel's
+/// residency lock 90-140 ms, and every thread making a texture waits on it.
+const UPLOAD_KEPT_EMPTY: usize = 4;
 
 fn pools() -> std::sync::MutexGuard<'static, [Pool; 4]> {
     POOLS.lock().unwrap_or_else(|e| e.into_inner())
@@ -139,33 +155,62 @@ fn pools() -> std::sync::MutexGuard<'static, [Pool; 4]> {
 /// that empties goes by the rule for empty heaps, as any other.
 #[track_caller]
 fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usize, u64)> {
+    // Whether this take marked its kind growing (and so clears the mark).
+    let mut claimed = false;
     {
         let mut pools = pools();
-        let pool = &mut pools[kind as usize];
-        let fullest = pool
-            .heaps
-            .iter()
-            .enumerate()
-            .filter_map(|(i, h)| {
-                let h = h.as_ref()?;
-                let (&at, &n) = h.free.iter().find(|&(_, &n)| n >= len)?;
-                Some((h.free_bytes, i, at, n))
-            })
-            .min_by_key(|&(free, ..)| free);
-        if let Some((_, i, at, n)) = fullest
-            && let Some(h) = pool.heaps[i].as_mut()
-        {
-            h.free.remove(&at);
-            if n > len {
-                h.free.insert(at + len, n - len);
+        let mut waited_since: Option<std::time::Instant> = None;
+        loop {
+            let pool = &mut pools[kind as usize];
+            let fullest = pool
+                .heaps
+                .iter()
+                .enumerate()
+                .filter_map(|(i, h)| {
+                    let h = h.as_ref()?;
+                    let (&at, &n) = h.free.iter().find(|&(_, &n)| n >= len)?;
+                    Some((h.free_bytes, i, at, n))
+                })
+                .min_by_key(|&(free, ..)| free);
+            if let Some((_, i, at, n)) = fullest
+                && let Some(h) = pool.heaps[i].as_mut()
+            {
+                h.free.remove(&at);
+                if n > len {
+                    h.free.insert(at + len, n - len);
+                }
+                h.free_bytes -= len;
+                return Some((h.heap.clone(), i, at));
             }
-            h.free_bytes -= len;
-            return Some((h.heap.clone(), i, at));
-        }
-        if pool.refused {
-            return None;
+            if pool.refused {
+                return None;
+            }
+            // One take of a kind makes a heap at a time: a streaming burst
+            // had up to 9 threads make 128 MiB heaps at once, serialized on
+            // paging and the driver's lock, all but one freed right after
+            // (port of iPixzl/larp 7db55da). The others wait for it and
+            // look again; past `GROW_WAIT` they make one beside it.
+            if !pool.growing || !crate::perf_flags::heap_grow_one() {
+                pool.growing = true;
+                claimed = true;
+                break;
+            }
+            let since = *waited_since.get_or_insert_with(std::time::Instant::now);
+            let Some(left) = GROW_WAIT.checked_sub(since.elapsed()) else { break };
+            pools = GROWN.wait_timeout(pools, left).unwrap_or_else(|e| e.into_inner()).0;
         }
     }
+    // Clears the mark and wakes the waiters however this take ends.
+    struct Grown(Kind, bool);
+    impl Drop for Grown {
+        fn drop(&mut self) {
+            if self.1 {
+                pools()[self.0 as usize].growing = false;
+                GROWN.notify_all();
+            }
+        }
+    }
+    let _grown = Grown(kind, claimed);
     let desc = D3D12_HEAP_DESC {
         SizeInBytes: HEAP,
         Properties: match kind {
@@ -207,18 +252,21 @@ fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
         free.insert(len, HEAP - len);
     }
     let made = Heap { heap: heap.clone(), free, free_bytes: HEAP - len };
-    let mut pools = pools();
-    let pool = &mut pools[kind as usize];
-    let number = match pool.heaps.iter().position(Option::is_none) {
-        Some(i) => {
-            pool.heaps[i] = Some(made);
-            i
-        }
-        None => {
-            pool.heaps.push(Some(made));
-            pool.heaps.len() - 1
+    let number = {
+        let mut pools = pools();
+        let pool = &mut pools[kind as usize];
+        match pool.heaps.iter().position(Option::is_none) {
+            Some(i) => {
+                pool.heaps[i] = Some(made);
+                i
+            }
+            None => {
+                pool.heaps.push(Some(made));
+                pool.heaps.len() - 1
+            }
         }
     };
+    // (`_grown` lets the waiters look again once the lock is let go.)
     Some((heap, number, 0))
 }
 
@@ -249,7 +297,16 @@ fn put_back(kind: usize, heap: usize, mut at: u64, mut len: u64) {
             len += n;
         }
         h.free.insert(at, len);
-        let other_empty = || pool.heaps.iter().enumerate().any(|(i, h)| i != heap && h.as_ref().is_some_and(Heap::empty));
+        // Upload heaps: up to `UPLOAD_KEPT_EMPTY` empty ones are kept, not
+        // one (port of iPixzl/larp 78870c6, simplified): a burst's heaps were
+        // released after it and made again in the next.
+        let keep = if kind == Kind::Upload as usize && crate::perf_flags::upload_heap_retain() {
+            UPLOAD_KEPT_EMPTY
+        } else {
+            1
+        };
+        let other_empty =
+            || pool.heaps.iter().enumerate().filter(|&(i, h)| i != heap && h.as_ref().is_some_and(Heap::empty)).count() >= keep;
         if pool.heaps[heap].as_ref().is_some_and(Heap::empty) && other_empty() {
             pool.heaps[heap].take()
         } else {
