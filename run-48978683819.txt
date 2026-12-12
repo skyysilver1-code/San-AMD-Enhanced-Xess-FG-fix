@@ -1,0 +1,975 @@
+== larp.exe+0x19bedf (0x14019bedf)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<void (*)(),tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x19c3dd (0x14019c3dd)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:37:0
+std::sync::poison::condvar::Condvar::wait_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:330:0
+larp_gpu::copyslab::worker
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\copyslab.rs:251:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1b5e89 (0x1401b5e89)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::host::impl$40::frame::closure$20::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x1b5edc (0x1401b5edc)
+core::sync::atomic::atomic_compare_exchange
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3975:0
+core::sync::atomic::Atomic::compare_exchange
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3051:0
+std::sys::sync::mutex::futex::Mutex::lock
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\mutex\futex.rs:32:0
+std::sync::poison::mutex::Mutex::lock
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\mutex.rs:492:0
+larp_gpu::host::impl$40::frame::closure$20::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:14840:0
+== larp.exe+0x1b6337 (0x1401b6337)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::host::card_clock_watch
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:1780:0
+larp_gpu::host::impl$35::card_clock::closure$1::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:7466:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::host::impl$35::card_clock::closure$1::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1b6b10 (0x1401b6b10)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::host::card_clock_held
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:1738:0
+larp_gpu::host::impl$35::card_clock::closure$1::closure$1
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:7470:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::host::impl$35::card_clock::closure$1::closure_env$1,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1b7249 (0x1401b7249)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::descriptor::released::closure$1::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x1b730d (0x1401b730d)
+core::sync::atomic::atomic_compare_exchange
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3975:0
+core::sync::atomic::Atomic::compare_exchange
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3051:0
+std::sys::sync::mutex::futex::Mutex::lock
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\mutex\futex.rs:32:0
+std::sync::poison::mutex::Mutex::lock
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\mutex.rs:492:0
+larp_gpu::descriptor::released::closure$1::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\descriptor.rs:331:0
+== larp.exe+0x1badb5 (0x1401badb5)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::array::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\array.rs:390:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1013:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+larp_gpu::host::reaper_tx::closure$0::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:1372:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::host::reaper_tx::closure$0::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1caa3a (0x1401caa3a)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::list::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1014:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+std::sync::mpsc::impl$17::next
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:1130:0
+larp_gpu::texevents::make_ahead::closure$0::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\texevents.rs:1448:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::texevents::make_ahead::closure$0::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1d2115 (0x1401d2115)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::list::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1014:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+std::sync::mpsc::impl$17::next
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:1130:0
+larp_gpu::texevents::make_texture_ahead::closure$0::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\texevents.rs:530:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::texevents::make_texture_ahead::closure$0::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1f0cbc (0x1401f0cbc)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::list::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1014:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+larp_gpu::texevents::send_late::closure$0::closure$1
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\texevents.rs:1069:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::texevents::send_late::closure$0::closure_env$1,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1f1811 (0x1401f1811)
+core::sync::atomic::atomic_load
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3890:0
+core::sync::atomic::Atomic::load
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:2856:0
+std::panicking::panic_count::count_is_zero
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:465:0
+std::panicking::panicking
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:606:0
+std::thread::functions::panicking
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\functions.rs:221:0
+std::sync::poison::Flag::guard
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison.rs:118:0
+std::sync::poison::mutex::MutexGuard::new
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\mutex.rs:720:0
+std::sync::poison::mutex::Mutex::lock
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\mutex.rs:493:0
+larp_gpu::texevents::send_late::closure$0::closure$1
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\texevents.rs:1068:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::texevents::send_late::closure$0::closure_env$1,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x1f1aa (0x14001f1aa)
+std::process::impl$62::report
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\process.rs:2720:0
+std::rt::lang_start::closure$0<enum2$<core::result::Result<tuple$<>,anyhow::Error> > >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:206:0
+== larp.exe+0x1f20d2 (0x1401f20d2)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::thread_parking::futex::Parker::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\thread_parking\futex.rs:55:0
+std::thread::thread::Thread::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121:0
+std::sync::mpmc::context::Context::wait_until
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:143:0
+std::sync::mpmc::array::impl$1::recv::closure$1<alloc::sync::Arc<larp_gpu::texevents::Late,alloc::alloc::Global> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\array.rs:402:0
+== larp.exe+0x1fe462 (0x1401fe462)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::host::reaper_tx::closure$0::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x20cfa2 (0x14020cfa2)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::texevents::make_ahead::closure$0::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x20e169 (0x14020e169)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::pipeline::make::feeder::closure$0::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x20e1fc (0x14020e1fc)
+core::sync::atomic::atomic_load
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3890:0
+core::sync::atomic::Atomic::load
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:2856:0
+larp_gpu::pipeline::make::feeder::closure$0::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\pipeline\make.rs:1037:0
+== larp.exe+0x20f618 (0x14020f618)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::list::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1014:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+std::sync::mpsc::impl$17::next
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:1130:0
+larp_gpu::pipeline::blobs::send::closure$0::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\pipeline\blobs.rs:833:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::pipeline::blobs::send::closure$0::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x22f193 (0x14022f193)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::pipeline::make::next
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\pipeline\make.rs:1885:0
+larp_gpu::pipeline::make::spawn_worker::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\pipeline\make.rs:1963:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::pipeline::make::spawn_worker::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x251192 (0x140251192)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::pipeline::blobs::send::closure$0::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x278498 (0x140278498)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::pipeline::make::spawn_worker::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x280a4 (0x1400280a4)
+std::thread::lifecycle::JoinInner::join<enum2$<core::result::Result<u32,anyhow::Error> > >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:220:0
+== larp.exe+0x289479 (0x140289479)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_gpu::pipeline::make::progress::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x2894ec (0x1402894ec)
+larp_gpu::pipeline::make::progress::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\pipeline\make.rs:1558:0
+== larp.exe+0x28a748 (0x14028a748)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::host::late_helper
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:6622:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x3523b7 (0x1403523b7)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::host::impl$35::card_clock::closure$1::closure_env$1,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x3525c7 (0x1403525c7)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::host::impl$35::card_clock::closure$1::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x3863e9 (0x1403863e9)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::descriptor::released::closure$1::closure_env$0,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x386569 (0x140386569)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_gpu::descriptor::released::closure$1::closure_env$0,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x38657e (0x14038657e)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_gpu::descriptor::released::closure$1::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x3b0f13 (0x1403b0f13)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::pipeline::make::progress::closure_env$0,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x3b1089 (0x1403b1089)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_gpu::pipeline::make::progress::closure_env$0,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x3b10a9 (0x1403b10a9)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_gpu::pipeline::make::progress::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x4213e9 (0x1404213e9)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::pipeline::make::feeder::closure$0::closure_env$0,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x421569 (0x140421569)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_gpu::pipeline::make::feeder::closure$0::closure_env$0,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x42157e (0x14042157e)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_gpu::pipeline::make::feeder::closure$0::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x4466c9 (0x1404466c9)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::texevents::send_late::closure$0::closure_env$1,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x470ee2 (0x140470ee2)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::thread_parking::futex::Parker::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\thread_parking\futex.rs:55:0
+std::thread::thread::Thread::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121:0
+std::sync::mpmc::context::Context::wait_until
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:143:0
+std::sync::mpmc::list::impl$3::recv::closure$1<enum2$<core::result::Result<usize,windows_result::error::Error> > >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:453:0
+== larp.exe+0x4929c1 (0x1404929c1)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<void (*)(),tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x492d6b (0x140492d6b)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::host::relay_worker
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:6724:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x4a3dcf (0x1404a3dcf)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<void (*)(),tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x4a4145 (0x1404a4145)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::host::lander
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\host.rs:6600:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x4a510f (0x1404a510f)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<void (*)(),tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x4c8269 (0x1404c8269)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::host::impl$40::frame::closure$20::closure_env$0,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x4c83e9 (0x1404c83e9)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_gpu::host::impl$40::frame::closure$20::closure_env$0,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x4c83fe (0x1404c83fe)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_gpu::host::impl$40::frame::closure$20::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x514ecf (0x140514ecf)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<void (*)(),tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x51521f (0x14051521f)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_gpu::queue::watch_values
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-gpu\src\queue.rs:152:0
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x55728 (0x140055728)
+larp::hooks::ingame_ticking
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\hooks.rs:1103:0
+== larp.exe+0x57af62 (0x14057af62)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_gpu::texevents::make_texture_ahead::closure$0::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x5b5f0a (0x1405b5f0a)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::xasync::impl$3::submit::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x5b6198 (0x1405b6198)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_hle::modules::xasync::Pool::work
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\xasync.rs:201:0
+larp_hle::modules::xasync::impl$3::submit::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\xasync.rs:189:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::xasync::impl$3::submit::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x5e8f79 (0x1405e8f79)
+larp_hle::modules::dstorage::scheduler::closure$1::closure$4::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\dstorage.rs:461:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::dstorage::scheduler::closure$1::closure$4::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x5e9648 (0x1405e9648)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_hle::modules::dstorage::work
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\dstorage.rs:502:0
+== larp.exe+0x5eda4 (0x14005eda4)
+larp::hooks::table_filled
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\hooks.rs:1269:0
+larp::hooks::table_filled_gfx
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\hooks.rs:1275:0
+== larp.exe+0x5f6359 (0x1405f6359)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::audio::wake_decoder::closure$0::closure_env$2,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x5f6a79 (0x1405f6a79)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::thread_parking::futex::Parker::park_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\thread_parking\futex.rs:75:0
+std::thread::thread::Thread::park_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:132:0
+std::thread::functions::park_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\functions.rs:600:0
+larp_hle::modules::audio::wake_decoder::closure$0::closure$2
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\audio.rs:1186:0
+== larp.exe+0x6094bb (0x1406094bb)
+std::sync::mpmc::context::impl$0::with::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:49:0
+std::sync::mpmc::context::impl$0::with::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57:0
+std::thread::local::LocalKey::try_with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463:0
+std::sync::mpmc::context::Context::with
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53:0
+std::sync::mpmc::array::Channel::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\array.rs:390:0
+std::sync::mpmc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1013:0
+std::sync::mpsc::Receiver::recv
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:881:0
+larp_hle::modules::apu::impl$3::new::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\apu.rs:277:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::apu::impl$3::new::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x60ace2 (0x14060ace2)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::thread_parking::futex::Parker::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\thread_parking\futex.rs:55:0
+std::thread::thread::Thread::park
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121:0
+std::sync::mpmc::context::Context::wait_until
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:143:0
+std::sync::mpmc::array::impl$1::recv::closure$1<larp_hle::modules::apu::Job>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\array.rs:402:0
+== larp.exe+0x617759 (0x140617759)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::gameinput::impl$11::start::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x6177ac (0x1406177ac)
+larp_hle::modules::gameinput::impl$11::start::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\gameinput.rs:630:0
+== larp.exe+0x632f89 (0x140632f89)
+core::hint::black_box
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\hint.rs:491:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::gameinput::impl$11::start::closure_env$1,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:169:0
+== larp.exe+0x633004 (0x140633004)
+larp_hle::modules::gameinput::impl$11::start::closure$1
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\gameinput.rs:636:0
+== larp.exe+0x63461c (0x14063461c)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::condvar::futex::Condvar::wait_optional_timeout
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:49:0
+std::sys::sync::condvar::futex::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\condvar\futex.rs:33:0
+std::sync::poison::condvar::Condvar::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\poison\condvar.rs:128:0
+larp_hle::modules::dstorage::store::write
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\dstorage\store.rs:469:0
+larp_hle::modules::dstorage::store::open::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\dstorage\store.rs:212:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::dstorage::store::open::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x637642 (0x140637642)
+larp_hle::modules::gameinput::sdl::run
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\gameinput\sdl.rs:419:0
+larp_hle::modules::gameinput::sdl::start::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\gameinput\sdl.rs:265:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_hle::modules::gameinput::sdl::start::closure_env$0,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x666520 (0x140666520)
+larp_hle::modules::placement::title_start
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\placement.rs:357:0
+== larp.exe+0x666570 (0x140666570)
+larp_hle::modules::placement::title_start
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-hle\src\modules\placement.rs:362:0
+== larp.exe+0x67aeea (0x14067aeea)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::dstorage::scheduler::closure$1::closure$4::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x680942 (0x140680942)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::apu::impl$3::new::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x68fdcf (0x14068fdcf)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::audio::wake_decoder::closure$0::closure_env$2,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x68ff49 (0x14068ff49)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_hle::modules::audio::wake_decoder::closure$0::closure_env$2,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x68ff65 (0x14068ff65)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_hle::modules::audio::wake_decoder::closure$0::closure_env$2,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x69c471 (0x14069c471)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::gameinput::impl$11::start::closure_env$1,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x69c5e9 (0x14069c5e9)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_hle::modules::gameinput::impl$11::start::closure_env$1,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x69c606 (0x14069c606)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_hle::modules::gameinput::impl$11::start::closure_env$1,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x69c651 (0x14069c651)
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::gameinput::impl$11::start::closure_env$0,never$>,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x69c7c9 (0x14069c7c9)
+core::panic::unwind_safe::impl$25::call_once<never$,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<larp_hle::modules::gameinput::impl$11::start::closure_env$0,never$> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+== larp.exe+0x69c7e6 (0x14069c7e6)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<larp_hle::modules::gameinput::impl$11::start::closure_env$0,never$>
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+== larp.exe+0x6a839b (0x1406a839b)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::gameinput::sdl::start::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x6bcba3 (0x1406bcba3)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_hle::modules::dstorage::store::open::closure_env$0,tuple$<> >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x6bfa5b (0x1406bfa5b)
+larp_loader::windows::impl$3::spawn_main::closure$0
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\crates\larp-loader\src\windows.rs:511:0
+std::sys::backtrace::__rust_begin_short_backtrace<larp_loader::windows::impl$3::spawn_main::closure_env$0,enum2$<core::result::Result<u32,anyhow::Error> > >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
+== larp.exe+0x6c98e4 (0x1406c98e4)
+std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70:0
+core::panic::unwind_safe::impl$25::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::thread::lifecycle::spawn_unchecked::closure$1
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68:0
+core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<larp_loader::windows::impl$3::spawn_main::closure_env$0,enum2$<core::result::Result<u32,anyhow::Error> > >,tuple$<> >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+== larp.exe+0x89c28 (0x140089c28)
+core::sync::atomic::atomic_store
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:3876:0
+core::sync::atomic::Atomic::store
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\sync\atomic.rs:763:0
+larp::subrender::run_phases
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\subrender.rs:520:0
+== larp.exe+0x8bb30 (0x14008bb30)
+larp::subrender::lpt_exec_task
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\subrender.rs:2155:0
+== larp.exe+0x9e06c0 (0x1409e06c0)
+std::sys::thread::windows::impl$0::new::thread_start
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:50:0
+== larp.exe+0x9e088b (0x1409e088b)
+alloc::boxed::impl$31::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\boxed.rs:2319:0
+std::sys::thread::windows::impl$0::new::thread_start
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:58:0
+== larp.exe+0x9e0b21 (0x1409e0b21)
+std::sys::thread::windows::Thread::join
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:65:0
+== larp.exe+0x9f2842 (0x1409f2842)
+core::ops::function::impls::impl$2::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:287:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::rt::lang_start_internal::closure$0
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:175:0
+std::panicking::catch_unwind::do_call
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576:0
+std::panicking::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:544:0
+std::panic::catch_unwind
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panic.rs:359:0
+std::rt::lang_start_internal
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:171:0
+== larp.exe+0x9f6cda (0x1409f6cda)
+std::sys::pal::windows::time::WaitableTimer::wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\time.rs:103:0
+std::sys::thread::windows::sleep::high_precision_sleep
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:121:0
+std::sys::thread::windows::sleep
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:129:0
+std::thread::functions::sleep
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\functions.rs:293:0
+== larp.exe+0xa4a9df (0x140a4a9df)
+invoke_main
+F:\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:78:0
+__scrt_common_main_seh
+F:\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288:0
+== larp.exe+0xa4aa50 (0x140a4aa50)
+mainCRTStartup
+F:\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:15:0
+== larp.exe+0xa657ff (0x140a657ff)
+std::thread::join_handle::JoinHandle::join
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\join_handle.rs:150:0
+larp::run::run
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\run.rs:245:0
+larp::main
+D:\a\San-AMD-Enhanced-Xess-FG-fix\San-AMD-Enhanced-Xess-FG-fix\apps\larp\src\main.rs:235:0
+== larp.exe+0xacc5c4 (0x140acc5c4)
+std::sys::pal::windows::futex::wait_on_address
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:67:0
+std::sys::pal::windows::futex::futex_wait
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\pal\windows\futex.rs:87:0
+std::sys::sync::mutex::futex::Mutex::lock_contended
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\sync\mutex\futex.rs:61:0
+== larp.exe+0xc711a (0x1400c711a)
+main
+??:0:0
+== larp.exe+0xf416 (0x14000f416)
+core::ops::function::FnOnce::call_once
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250:0
+std::sys::backtrace::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,anyhow::Error> > (*)(),enum2$<core::result::Result<tuple$<>,anyhow::Error> > >
+/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166:0
