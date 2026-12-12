@@ -247,3 +247,13 @@ mod tests {
         }
     }
 }
+
+/// Buffer objects' uploaded copies are pieces of the layer's card heaps
+/// instead of committed buffers of their own (larpcity/larp#5119, the ADS
+/// hitch of larpcity/larp#3919). Default on; `LARP_UPLOADED_PLACED=0`
+/// commits every copy, as before.
+#[inline]
+pub(crate) fn uploaded_placed() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    env_bool(&ON, "LARP_UPLOADED_PLACED", "uploaded copies placed in card heaps (#5119)")
+}

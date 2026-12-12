@@ -1,0 +1,49 @@
+name: Check
+
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Windows x64 check
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Find Windows SDK dxc.exe
+        shell: pwsh
+        run: |
+          $dxc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "dxc.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\dxc\.exe$' } | Sort-Object FullName | Select-Object -Last 1
+          if (-not $dxc) { throw "dxc.exe (x64) not found in Windows Kits 10" }
+          "DXC=$($dxc.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check larp-gpu and larp
+        shell: pwsh
+        run: |
+          cargo check -p larp-gpu --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo check -p larp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Unit tests for the uploaded-copy port
+        shell: pwsh
+        run: |
+          cargo test -p larp-gpu --lib -- zero_pieces unfilled
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
