@@ -682,20 +682,22 @@ unsafe impl Send for Op {}
 static OPS: Mutex<Vec<Op>> = Mutex::new(Vec::new());
 static OPS_PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-fn queue(ops: impl IntoIterator<Item = Op>) {
-    let ops: Vec<Op> = ops.into_iter().collect();
-    make_ahead(&ops);
+// The storage completion path already owns a single upload. Avoid allocating
+// and freeing a temporary Vec under the handles lock for every mip.
+fn queue_upload(upload: Op) {
+    make_ahead(std::slice::from_ref(&upload));
     let mut q = OPS.lock().unwrap_or_else(|e| e.into_inner());
-    q.extend(ops);
-    if !q.is_empty() {
-        OPS_PENDING.store(true, std::sync::atomic::Ordering::Release);
-    }
+    q.push(upload);
+    OPS_PENDING.store(true, std::sync::atomic::Ordering::Release);
 }
 
 /// Has the host textures `ops` name made ahead of the drain that sends them
 /// (`crate::texevents::make_texture_ahead`), off the flip thread; only asked here,
 /// so a thread that queues ops does none of the making.
 fn make_ahead(ops: &[Op]) {
+    if !crate::texevents::precreate() {
+        return;
+    }
     for op in ops {
         match op {
             Op::Upload { into, .. } => crate::texevents::make_texture_ahead(into),
@@ -1287,7 +1289,7 @@ pub fn landed(into: Destination, ok: bool) {
         let Ok(r) = record_in(&mut m.slots, handle) else { return };
         // Queued under the handles' lock, before a completion it allows.
         if let Some(upload) = d.upload {
-            queue([upload]);
+            queue_upload(upload);
         }
         for (slice, image) in d.cpu {
             r.cpu_slices.insert(slice, image);

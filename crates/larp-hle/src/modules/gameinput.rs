@@ -617,7 +617,53 @@ struct Slot {
     history: VecDeque<Ref>,
 }
 
+/// Track each physical trigger independently. A resting virtual pad must not
+/// hide another pad's press or reset its hysteresis on the next poll.
+#[derive(Default)]
+struct LeftTriggers {
+    down: [bool; PADS + 1],
+}
+
+impl LeftTriggers {
+    fn pressed(&mut self, pads: &[Option<PadState>; PADS], typed: &PadState) -> bool {
+        let values = pads.iter().map(|pad| pad.as_ref().map_or(0.0, |p| p.left_trigger));
+        let mut edge = false;
+        for (down, value) in self.down.iter_mut().zip(values.chain(std::iter::once(typed.left_trigger))) {
+            if value >= 0.5 {
+                edge |= !*down;
+                *down = true;
+            } else if value <= 0.25 {
+                *down = false;
+            }
+        }
+        edge
+    }
+}
+
+#[test]
+fn left_trigger_observes_secondary_pads_and_mapped_input() {
+    let mut triggers = LeftTriggers::default();
+    let mut pads = [None; PADS];
+    let idle = PadState::default();
+    let pressed = PadState { left_trigger: 1.0, ..idle };
+    pads[0] = Some(idle);
+    pads[1] = Some(pressed);
+    assert!(triggers.pressed(&pads, &idle));
+    assert!(!triggers.pressed(&pads, &idle));
+    pads[1] = Some(PadState { left_trigger: 0.4, ..idle });
+    assert!(!triggers.pressed(&pads, &idle));
+    pads[1] = Some(pressed);
+    assert!(!triggers.pressed(&pads, &idle));
+    pads[1] = None;
+    assert!(!triggers.pressed(&pads, &idle));
+    pads[1] = Some(pressed);
+    assert!(triggers.pressed(&pads, &idle));
+    assert!(triggers.pressed(&pads, &pressed));
+    assert!(!triggers.pressed(&pads, &pressed));
+}
+
 struct State {
+    left_triggers: LeftTriggers,
     slots: [Slot; DEVICES],
     callbacks: Vec<Registration>,
     /// Asynchronous enumerations, delivered by the next poll.
@@ -672,6 +718,7 @@ impl Hub {
             rumble: [const { AtomicU64::new(0) }; PADS],
             source: Mutex::new(source),
             state: Mutex::new(State {
+                left_triggers: LeftTriggers::default(),
                 slots: Default::default(),
                 callbacks: Vec::new(),
                 pending: Vec::new(),
@@ -752,7 +799,6 @@ impl Hub {
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
         let (pads, keys) = shoulder_swap(recenter_input(held_at_menu(menu_input(pads, perf_key(keys)))));
-        larp_gpu::note_left_trigger(pads[0].as_ref().map_or(0.0, |pad| pad.left_trigger));
         let events = self.state().poll(&self.devices, pads, keys);
         stats::polled();
         self.deliver(events);
@@ -814,6 +860,9 @@ impl State {
         } else {
             fallback(&keys)
         };
+        if self.left_triggers.pressed(&pads, &typed) {
+            larp_gpu::note_left_trigger();
+        }
         for (slot, pad) in pads.into_iter().enumerate() {
             // The keyboard also presses every connected pad: hosts list
             // pads that press nothing (a keyboard's analog-joystick

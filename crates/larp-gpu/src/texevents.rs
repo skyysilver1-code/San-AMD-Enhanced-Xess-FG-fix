@@ -504,13 +504,13 @@ pub(crate) fn creation_counts() -> [u64; 2] {
 
 /// Whether host textures that a drain will need are made ahead of it on a
 /// thread of their own ([`make_texture_ahead`]).
-fn precreate() -> bool {
+pub(crate) fn precreate() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
 }
 
 /// Has `hosted`'s texture made ahead, on a thread of its own, when it is not
-/// made yet (`LARP_TEXTURE_PRECREATE`, default on): a texture that a queued
+/// made yet (`LARP_TEXTURE_PRECREATE=1`): a texture that a queued
 /// upload, card copy or exchange of a mip handle names (`crate::mips`) is
 /// otherwise made where the drain first needs it, on the flip thread ahead
 /// of a submission (`Host::mips_send`): a placement in a heap, up to tens of
@@ -523,7 +523,7 @@ fn precreate() -> bool {
 /// and in the copy-destination state until its drain. The thread holds only
 /// a weak reference: a texture released before its turn is not made.
 pub(crate) fn make_texture_ahead(hosted: &Arc<Hosted>) {
-    if hosted.decided() || !precreate() {
+    if hosted.decided() {
         return;
     }
     struct Ask(std::sync::Weak<Hosted>);
@@ -663,11 +663,9 @@ impl Hosted {
                 // SAFETY: plain queries on a live resource and device.
                 let (made, bytes) = unsafe {
                     let made = texture.GetDesc();
-                    // The bytes its placing took, what the device answers
-                    // for the description it was placed with (the same
-                    // question, `crate::texheap`); asked again without the
-                    // cache, as before.
-                    let bytes = if crate::texheap::info_cache() && placed != 0 {
+                    // The allocator already returned the actual size (including
+                    // small alignment), even when its lookup cache is off.
+                    let bytes = if placed != 0 {
                         placed
                     } else {
                         host.device.GetResourceAllocationInfo(0, &[made]).SizeInBytes

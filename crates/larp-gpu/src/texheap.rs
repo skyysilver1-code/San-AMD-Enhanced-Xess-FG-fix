@@ -31,14 +31,9 @@
 //! larger textures' heaps whole spaces.
 //! Counted with the budget's line (`crate::cardmem`).
 //!
-//! What the device answers for a description is asked once and kept
-//! (`LARP_TEXTURE_ALLOC_INFO_CACHE`, default on), and a texture's bytes are
-//! given back with it ([`texture`]) rather than asked again: a texture placed
-//! asked the device three times, 10 ms a frame on the flip thread in a
-//! trace. The allocator's search of a heap that cannot take a texture looks
-//! only where one could fit (`LARP_TEXHEAP_FAST_SEARCH`, default on;
-//! `d3d12ma/D3D12MemAlloc.cpp`, the same answer): 15 ms a frame in the same
-//! trace.
+//! [`texture`] returns the allocation size alongside the texture. Caching
+//! descriptions across allocations (`LARP_TEXTURE_ALLOC_INFO_CACHE=1`) and
+//! narrowing the allocator search (`LARP_TEXHEAP_FAST_SEARCH=1`) are opt-in.
 //!
 //! The layer lets a texture go only once the submissions that name
 //! it have finished, so a piece is not taken again while the card may use
@@ -77,17 +72,16 @@ unsafe extern "C" {
 const INFO_CACHE: u32 = 1;
 const NARROW_SEARCH: u32 = 2;
 
-/// Whether the device's answers for a description are kept, and a
-/// texture's bytes taken from its placing.
-pub(crate) fn info_cache() -> bool {
+/// Whether the device's answers are reused across placements.
+fn info_cache() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_ALLOC_INFO_CACHE", "placed textures' allocation info asked once")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXTURE_ALLOC_INFO_CACHE", "placed textures' allocation info asked once")
 }
 
 /// Whether the allocator's search of a heap looks only where a texture could fit.
 fn narrow_search() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXHEAP_FAST_SEARCH", "placed textures' heap search narrowed")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXHEAP_FAST_SEARCH", "placed textures' heap search narrowed")
 }
 
 /// Default size of a heap of the pools' (`64 MiB`): used on adapters with

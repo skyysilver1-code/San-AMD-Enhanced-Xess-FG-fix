@@ -2,20 +2,13 @@
 //! preceding half second. The trigger is also used for braking and menus.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
-static DOWN: AtomicBool = AtomicBool::new(false);
 static PRESSES: AtomicU64 = AtomicU64::new(0);
 
-/// Record only the edge count, with hysteresis for analog controllers.
-pub fn note_left_trigger(value: f32) {
-    if value >= 0.5 {
-        if !DOWN.load(Relaxed) && !DOWN.swap(true, Relaxed) {
-            PRESSES.fetch_add(1, Relaxed);
-        }
-    } else if value <= 0.25 && DOWN.load(Relaxed) {
-        DOWN.store(false, Relaxed);
-    }
+/// GameInput reports a rising edge from any connected input source.
+pub fn note_left_trigger() {
+    PRESSES.fetch_add(1, Relaxed);
 }
 
 #[derive(Default)]
@@ -76,13 +69,6 @@ impl Probe {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn trigger_crossings_do_not_repeat_until_released() {
-        for v in [0.0, 0.5, 0.4, 0.9, 0.25, 1.0, 1.0] {
-            note_left_trigger(v);
-        }
-        assert_eq!(PRESSES.load(Relaxed), 2);
-    }
     #[test]
     fn includes_press_interval_and_skips_stale_peaks() {
         let mut p = Probe::default();
