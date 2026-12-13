@@ -1263,7 +1263,12 @@ public class SanLauncherWindow : Window
             // (FSR SDK 2.3+). Ask for FSR 4; if the runtime does not offer it, larp falls back to its default.
             // A user-level LARP_FSR_VERSION (e.g. 3.1) still wins. Frame generation stays on FSR 3.1.
             string userFsr = Environment.GetEnvironmentVariable("LARP_FSR_VERSION");
-            psi.EnvironmentVariables["LARP_FSR_VERSION"] = string.IsNullOrWhiteSpace(userFsr) ? "4" : userFsr.Trim();
+            // XeSS frame generation and the FSR 4.1 INT8 upscaler conflict (reported with OptiScaler;
+            // on an RX 7900 GRE every XeSS FG session with FSR 4.1.2 ended in a device removal, none
+            // without XeSS FG): with XeSS FG chosen the upscaler stays on FSR 3.1.
+            bool xessFg = string.Equals(GetF10Value("frame_generator"), "xess", StringComparison.OrdinalIgnoreCase);
+            string fsrDefault = xessFg ? "3.1" : "4";
+            psi.EnvironmentVariables["LARP_FSR_VERSION"] = string.IsNullOrWhiteSpace(userFsr) ? fsrDefault : userFsr.Trim();
             psi.EnvironmentVariables["LARP_FSR_FG_VERSION"] = "3.1";
         }
         else if (IsNonRdna4AmdGpu())

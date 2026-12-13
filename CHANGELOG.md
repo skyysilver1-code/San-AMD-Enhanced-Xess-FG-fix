@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.9] - 2026-12-12
+
+### Fixed
+- **GPU device removed with XeSS frame generation on RX 7000.** Every session on an RX 7900 GRE that crashed this way ran XeSS frame generation together with the FSR 4.1.2 (INT8) upscaler, and none crashed without XeSS FG. OptiScaler testers report the same pairing (Intel XeFG with the FSR 4.1 INT8 upscaler) as conflicting. With Frame Gen set to `xess`, the launcher now runs the upscaler on FSR 3.1 on RX 7000 cards; FSR 4 stays for FSR or DLSS frame generation. A `LARP_FSR_VERSION` set by the user still wins.
+
 ## [1.4.7] - 2026-12-12
 
 ### Fixed
