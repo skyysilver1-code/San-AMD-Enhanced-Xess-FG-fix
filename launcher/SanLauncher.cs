@@ -210,6 +210,7 @@ public class SanLauncherWindow : Window
     private bool hwRt = true;
     private bool hdrEnabled = false;
     private bool evenPacing = true;
+    private bool aimStutterReduction = true;
     private bool asyncCompile = true;
     private bool holdAll = true;
     private bool skipEmpty = true;
@@ -1252,6 +1253,26 @@ public class SanLauncherWindow : Window
         name = name.Replace("AMD Radeon ", "").Replace("AMD Radeon(TM) ", "").Replace("NVIDIA GeForce ", "").Replace("Intel(R) ", "").Trim();
         if (string.IsNullOrEmpty(name)) name = detectedGpuName;
         return name + " \u2022 " + GetGpuArchitectureTag();
+    }
+
+    // Test 2 only. Leave the generator, frame cap and mip budget to their own settings.
+    private static readonly string[] AimStutterFlags = new string[] {
+        "LARP_UPLOAD_ARENA_SHARED",
+        "LARP_UPLOAD_ARENA_AHEAD",
+        "LARP_HEAP_GROW_ONE",
+        "LARP_UPLOAD_HEAP_RETAIN",
+        "LARP_TEXTURE_ALLOC_INFO_CACHE",
+    };
+
+    private void ApplyAimStutterReduction(ProcessStartInfo psi)
+    {
+        if (!aimStutterReduction) return;
+        foreach (string flag in AimStutterFlags)
+        {
+            // Preserve explicit per-flag overrides, including a user's opt-out.
+            if (!psi.EnvironmentVariables.ContainsKey(flag))
+                psi.EnvironmentVariables[flag] = "1";
+        }
     }
 
     private void ApplyAmdGpuGuardrails(ProcessStartInfo psi)
@@ -3335,6 +3356,16 @@ public class SanLauncherWindow : Window
                         delegate(bool b) { evenPacing = b; SaveLauncherConfig(); RefreshAll(); }));
                     dispCount++;
                 }
+                if (MatchesFilter(filter, "Aim Stutter Reduction Test 2 texture uploads", "aim_stutter_reduction", ""))
+                {
+                    dispCard.Children.Add(MakeTitledToggleRow(
+                        "Aim Stutter Reduction",
+                        "Reuses upload memory and caches texture sizes to reduce hitches when aiming. Applies on next launch.",
+                        "Test 2. Individual environment overrides take priority.",
+                        aimStutterReduction,
+                        delegate(bool b) { aimStutterReduction = b; SaveLauncherConfig(); RefreshAll(); }));
+                    dispCount++;
+                }
                 if (dispCount > 0) pnlSettingsContent.Children.Add(MakeCard(dispCard));
 
                 // ---- Card 2: Gameplay & Input ----
@@ -5158,6 +5189,7 @@ public class SanLauncherWindow : Window
         if (disableWatchdog) psi.EnvironmentVariables["LARP_TITLE_WATCHDOG"] = "0";
         else psi.EnvironmentVariables.Remove("LARP_TITLE_WATCHDOG");
         ApplyAmdGpuGuardrails(psi);
+        ApplyAimStutterReduction(psi);
         if (string.IsNullOrEmpty(selectedAdapter) || string.Equals(selectedAdapter, "Auto", StringComparison.OrdinalIgnoreCase))
             psi.EnvironmentVariables.Remove("LARP_ADAPTER");
         else
@@ -5606,6 +5638,7 @@ public class SanLauncherWindow : Window
             psi.EnvironmentVariables["LARP_ADAPTER"] = selectedAdapter;
         psi.EnvironmentVariables["LARP_DISPLAY_MODE"] = displayMode;
         ApplyAmdGpuGuardrails(psi);
+        ApplyAimStutterReduction(psi);
         psi.EnvironmentVariables["LARP_PROMPTS"] = promptStyle;
         psi.EnvironmentVariables["LARP_CONTROLS"] = controlsMode;
         psi.EnvironmentVariables["LARP_HDR"] = hdrEnabled ? "1" : "0";
@@ -7052,6 +7085,7 @@ public class SanLauncherWindow : Window
                 "hw_rt=" + (hwRt ? "1" : "0"),
                 "hdr=" + (hdrEnabled ? "1" : "0"),
                 "even_pacing=" + (evenPacing ? "1" : "0"),
+                "aim_stutter_reduction=" + (aimStutterReduction ? "1" : "0"),
                 "async_compile=" + (asyncCompile ? "1" : "0"),
                 "hold_all=" + (holdAll ? "1" : "0"),
                 "skip_empty=" + (skipEmpty ? "1" : "0"),
@@ -7120,6 +7154,7 @@ public class SanLauncherWindow : Window
                 else if (k == "hw_rt") hwRt = (v == "1");
                 else if (k == "hdr") hdrEnabled = (v == "1");
                 else if (k == "even_pacing") evenPacing = (v == "1");
+                else if (k == "aim_stutter_reduction") aimStutterReduction = (v == "1");
                 else if (k == "async_compile") asyncCompile = (v == "1");
                 else if (k == "hold_all") holdAll = (v == "1");
                 else if (k == "skip_empty") skipEmpty = (v == "1");

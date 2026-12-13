@@ -3,6 +3,12 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.4] - 2026-12-13
+
+### Added
+- **Aim Stutter Reduction** in SanLauncher under Display & Performance. It enables the five Test 2 texture upload and allocation settings by default on game launch and cache warmup. To return to the previous launcher behavior, turn the switch off and relaunch.
+- The launcher sets `LARP_UPLOAD_ARENA_SHARED`, `LARP_UPLOAD_ARENA_AHEAD`, `LARP_HEAP_GROW_ONE`, `LARP_UPLOAD_HEAP_RETAIN`, `LARP_TEXTURE_ALLOC_INFO_CACHE` to 1 only when each variable is unset. Existing environment overrides take priority. Frame generation, game timing and the mip cache budget remain unchanged.
+
 ## [1.5.0] - 2026-12-12
 
 ### Fixed
