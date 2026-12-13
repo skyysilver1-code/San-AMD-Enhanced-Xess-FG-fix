@@ -501,7 +501,7 @@ static AHEAD_DECIDED: AtomicU64 = AtomicU64::new(0);
 /// thread of their own ([`make_texture_ahead`]).
 fn precreate() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
 }
 
 /// Has `hosted`'s texture made ahead, on a thread of its own, when it is not

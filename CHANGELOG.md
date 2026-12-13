@@ -3,6 +3,11 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.7] - 2026-12-12
+
+### Fixed
+- **GPU device removed (page fault) a few minutes into play.** Both device removals on an RX 7900 GRE came after 1.3.3, and the second with asynchronous residency already off. The rest of 1.3.3's second aim-stutter pass (port of iPixzl/larp `pr/texture-residency-hitch`, tested by its author on NVIDIA only, partly hand-ported to this fork's older heap code) changes when upload memory and textures are made, kept and let go, and is now **opt-in**: `LARP_TEXTURE_PRECREATE`, `LARP_TEXTURE_ALLOC_INFO_CACHE`, `LARP_TEXHEAP_FAST_SEARCH`, `LARP_MIPS_READ_POOL`, `LARP_UPLOAD_ARENA_SHARED`, `LARP_UPLOAD_ARENA_AHEAD`, `LARP_HEAP_GROW_ONE`, `LARP_UPLOAD_HEAP_RETAIN` (set to `1`). Upload memory and texture creation work as in 1.3.1 again. The uploaded-copy placement (larpcity/larp#5119, merged upstream) stays on.
+
 ## [1.4.5] - 2026-12-12
 
 ### Fixed

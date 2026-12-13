@@ -513,7 +513,7 @@ static POOL_MISSES: AtomicU64 = AtomicU64::new(0);
 /// Whether read buffers come from the pool ([`Memory`]).
 fn read_pool() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_MIPS_READ_POOL", "mip read buffers pooled, not zeroed")
+    crate::perf_flags::env_opt_in(&ON, "LARP_MIPS_READ_POOL", "mip read buffers pooled, not zeroed")
 }
 
 impl Memory {

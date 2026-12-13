@@ -81,13 +81,13 @@ const NARROW_SEARCH: u32 = 2;
 /// texture's bytes taken from its placing.
 pub(crate) fn info_cache() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_ALLOC_INFO_CACHE", "placed textures' allocation info asked once")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXTURE_ALLOC_INFO_CACHE", "placed textures' allocation info asked once")
 }
 
 /// Whether the allocator's search of a heap looks only where a texture could fit.
 fn narrow_search() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_TEXHEAP_FAST_SEARCH", "placed textures' heap search narrowed")
+    crate::perf_flags::env_opt_in(&ON, "LARP_TEXHEAP_FAST_SEARCH", "placed textures' heap search narrowed")
 }
 
 /// Default size of a heap of the pools' (`64 MiB`): used on adapters with

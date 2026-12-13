@@ -14,6 +14,15 @@ pub(crate) fn env_bool(cell: &OnceLock<bool>, var: &str, label: &str) -> bool {
     })
 }
 
+/// [`env_bool`] for a switch that is off unless set to `1` / `on`.
+pub(crate) fn env_opt_in(cell: &OnceLock<bool>, var: &str, label: &str) -> bool {
+    *cell.get_or_init(|| {
+        let on = std::env::var_os(var).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("on") || v.eq_ignore_ascii_case("true"));
+        tracing::info!(on, "perf: {label} ({var}, opt-in)");
+        on
+    })
+}
+
 #[inline]
 pub(crate) fn fast_heap_tables() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -232,7 +241,7 @@ pub(crate) fn barriers_sorted_rt() -> bool {
 #[inline]
 pub(crate) fn upload_arena_shared() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_UPLOAD_ARENA_SHARED", "shared texture upload arenas")
+    env_opt_in(&ON, "LARP_UPLOAD_ARENA_SHARED", "shared texture upload arenas")
 }
 
 /// Heaps of placed buffers (`crate::heaps`): one thread at a time makes a
@@ -241,7 +250,7 @@ pub(crate) fn upload_arena_shared() -> bool {
 #[inline]
 pub(crate) fn heap_grow_one() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_HEAP_GROW_ONE", "one heap creation per kind at a time")
+    env_opt_in(&ON, "LARP_HEAP_GROW_ONE", "one heap creation per kind at a time")
 }
 
 /// Read-only title textures committed not resident and made resident by the
@@ -267,7 +276,7 @@ pub(crate) fn async_resident() -> bool {
 #[inline]
 pub(crate) fn upload_heap_retain() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_UPLOAD_HEAP_RETAIN", "empty upload heaps kept (up to 4)")
+    env_opt_in(&ON, "LARP_UPLOAD_HEAP_RETAIN", "empty upload heaps kept (up to 4)")
 }
 
 /// The next texture-upload arena is asked for at a quarter of the current
@@ -276,7 +285,7 @@ pub(crate) fn upload_heap_retain() -> bool {
 #[inline]
 pub(crate) fn upload_arena_ahead() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    env_bool(&ON, "LARP_UPLOAD_ARENA_AHEAD", "upload arenas asked for earlier, spares topped up")
+    env_opt_in(&ON, "LARP_UPLOAD_ARENA_AHEAD", "upload arenas asked for earlier, spares topped up")
 }
 
 #[cfg(test)]
