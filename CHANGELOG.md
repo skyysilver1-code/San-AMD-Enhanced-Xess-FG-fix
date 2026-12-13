@@ -3,6 +3,14 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0] - 2026-12-12
+
+### Fixed
+- **GPU device removed with XeSS frame generation (page fault at freed memory).** The crash reports showed every list of ours finished and only Intel's next lists waiting: the fault came from XeSS's own work reading a frame input that had already been freed. The depth and motion-vector copies and the HUD-less picture given to XeSS were held only until the present's copy list had run, while Intel's swap chain still reads them on its own queues afterwards (at that present and while it paces the generated pictures). They are now kept referenced for six presents after the frame that tagged them.
+
+### Changed
+- The FSR 3.1 upscaler with XeSS FG from 1.4.9 is undone (it did not stop the crash): RX 7000 cards are back on FSR 4 with every frame generator. A `LARP_FSR_VERSION` set by the user still wins.
+
 ## [1.4.9] - 2026-12-12
 
 ### Fixed

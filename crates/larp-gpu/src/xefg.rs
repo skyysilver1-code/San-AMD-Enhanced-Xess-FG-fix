@@ -283,6 +283,32 @@ struct Running {
     /// The frame id last given to `xellSleep`.
     slept: Option<u32>,
     meter: Meter,
+    /// The resources tagged for the last [`KEPT_PRESENTS`] presents (depth, motion vectors, HUD-less picture),
+    /// newest last: see [`keep`].
+    kept: std::collections::VecDeque<[ID3D12Resource; 3]>,
+}
+
+/// How many presents a tagged frame's resources are kept for past the present that tagged them. Intel's swap chain
+/// reads a frame's inputs on its own queues, at that present and while it paces the generated pictures after it;
+/// the hold on the present's copy list ends when that list has run, which can be before. On an RX 7900 GRE every
+/// XeSS FG session ended in a device removal with a page fault at freed memory, every list of ours run and only
+/// Intel's next lists left; none without XeSS FG. Six presents cover a multiplier of 4 with room.
+const KEPT_PRESENTS: usize = 6;
+
+/// Lets go of the kept resources: before the swap chain's buffers are made again (a back buffer, the HUD-less
+/// picture of a frame drawn with planes, must have no reference left then). The caller has waited for the card.
+pub(crate) fn release_kept() {
+    if let Some(r) = held().as_mut() {
+        r.kept.clear();
+    }
+}
+
+/// Keeps `res` referenced for the next [`KEPT_PRESENTS`] presents, letting the oldest go.
+fn keep(r: &mut Running, res: [ID3D12Resource; 3]) {
+    r.kept.push_back(res);
+    while r.kept.len() > KEPT_PRESENTS {
+        r.kept.pop_front();
+    }
 }
 
 /// What a log line every 5 s says of the presents through Intel's swap chain: the times between them, the pictures
@@ -372,6 +398,8 @@ pub(crate) fn swap_chain(
     if !on() {
         return None;
     }
+    // An earlier swap chain's back buffers must not stay referenced while a new one is made for the window.
+    release_kept();
     let api = api()?;
     let mut xell = null_mut();
     // SAFETY: the host device and room for the handle.
@@ -430,7 +458,7 @@ pub(crate) fn swap_chain(
         multiplier = interpolated + 1,
         "XeSS frame generation: its swap chain presents"
     );
-    *held() = Some(Running { fg, xell, id: 0, flags, enabled: false, tagged: false, slept: None, meter: Meter::new() });
+    *held() = Some(Running { fg, xell, id: 0, flags, enabled: false, tagged: false, slept: None, meter: Meter::new(), kept: Default::default() });
     PRESENTS.store(true, Relaxed);
     SHOWN_EACH.store(0, Relaxed);
     // SAFETY: the SDK hands out an IDXGISwapChain4 with a reference for us.
@@ -532,10 +560,12 @@ pub(crate) fn tag(
         }
         set_enabled(api, r, false);
         // Some may have been tagged (recorded into the list) before the failure.
+        keep(r, [input.depth.clone(), input.vectors.clone(), hudless.clone()]);
         return Some([input.depth, input.vectors]);
     }
     r.tagged = true;
     set_enabled(api, r, true);
+    keep(r, [input.depth.clone(), input.vectors.clone(), hudless.clone()]);
     Some([input.depth, input.vectors])
 }
 
