@@ -497,11 +497,16 @@ static MADE_AHEAD: AtomicU64 = AtomicU64::new(0);
 static AHEAD_ASKED: AtomicU64 = AtomicU64::new(0);
 static AHEAD_DECIDED: AtomicU64 = AtomicU64::new(0);
 
+/// Lifetime totals, independent of the optional diagnostics report.
+pub(crate) fn creation_counts() -> [u64; 2] {
+    [MADE_AHEAD.load(Relaxed), MADE_BY[Maker::Drain as usize].load(Relaxed) + MADE_BY[Maker::Slot as usize].load(Relaxed)]
+}
+
 /// Whether host textures that a drain will need are made ahead of it on a
 /// thread of their own ([`make_texture_ahead`]).
 fn precreate() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_opt_in(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
+    crate::perf_flags::env_bool(&ON, "LARP_TEXTURE_PRECREATE", "host textures made ahead of their drain")
 }
 
 /// Has `hosted`'s texture made ahead, on a thread of its own, when it is not
@@ -522,9 +527,11 @@ pub(crate) fn make_texture_ahead(hosted: &Arc<Hosted>) {
         return;
     }
     struct Ask(std::sync::Weak<Hosted>);
-    static THREAD: std::sync::OnceLock<Option<Mutex<std::sync::mpsc::Sender<Ask>>>> = std::sync::OnceLock::new();
+    // This queue is speculative. Limit stale requests during a streaming burst.
+    // The drain can always make the same texture via Hosted::texture.
+    static THREAD: std::sync::OnceLock<Option<std::sync::mpsc::SyncSender<Ask>>> = std::sync::OnceLock::new();
     let thread = THREAD.get_or_init(|| {
-        let (send, receive) = std::sync::mpsc::channel::<Ask>();
+        let (send, receive) = std::sync::mpsc::sync_channel::<Ask>(512);
         let work = move || {
             crate::host::frame_thread();
             for Ask(weak) in receive {
@@ -548,16 +555,17 @@ pub(crate) fn make_texture_ahead(hosted: &Arc<Hosted>) {
             }
         };
         match std::thread::Builder::new().name("larp-textures-ahead".into()).spawn(work) {
-            Ok(_) => Some(Mutex::new(send)),
+            Ok(_) => Some(send),
             Err(e) => {
                 tracing::warn!("texture events: no thread to make host textures ahead: {e}");
                 None
             }
         }
     });
-    if let Some(send) = thread {
+    if let Some(send) = thread
+        && send.try_send(Ask(Arc::downgrade(hosted))).is_ok()
+    {
         AHEAD_ASKED.fetch_add(1, Relaxed);
-        let _ = send.lock().unwrap_or_else(|e| e.into_inner()).send(Ask(Arc::downgrade(hosted)));
     }
 }
 

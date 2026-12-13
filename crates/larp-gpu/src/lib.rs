@@ -79,6 +79,8 @@ mod perf_flags;
 pub mod dxgi;
 pub mod fence;
 pub mod frame;
+mod trigger_window;
+pub use trigger_window::note_left_trigger;
 mod finals;
 pub mod cardzones;
 mod fillclose;

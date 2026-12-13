@@ -14438,6 +14438,7 @@ struct Meter {
     /// ([`Meter::intervals_line`]).
     presented: Option<std::time::Instant>,
     intervals: Vec<u32>,
+    trigger: crate::trigger_window::Probe,
     /// The caption the window had, once read.
     caption: Option<Vec<u16>>,
     plots: Plots,
@@ -14455,6 +14456,7 @@ impl Meter {
             logged: now,
             presented: None,
             intervals: Vec::new(),
+            trigger: Default::default(),
             caption: None,
             plots: Plots::new(),
         }
@@ -14497,7 +14499,19 @@ impl Meter {
     fn frame(&mut self, hwnd: HWND) {
         let now = std::time::Instant::now();
         if let Some(before) = self.presented.replace(now) {
-            self.intervals.push((now - before).as_micros().min(u128::from(u32::MAX)) as u32);
+            let us = (now - before).as_micros().min(u128::from(u32::MAX)) as u32;
+            self.intervals.push(us);
+            if let Some(s) = self.trigger.frame(us, crate::texevents::creation_counts()) {
+                tracing::info!(
+                    before_max_ms = s.before_us as f32 / 1000.0,
+                    peak_ms = s.peak_us as f32 / 1000.0,
+                    over_50_ms = s.over_50,
+                    frames = s.frames,
+                    textures_ahead = s.made_ahead,
+                    textures_drain_or_bind = s.made_inline,
+                    "left trigger: 500 ms frame window"
+                );
+            }
         }
         #[cfg(feature = "diagnostics")]
         tracing::trace!(target: "larp_gpu::frame", token = crate::frame::current(), "present: counted");
@@ -15134,7 +15148,7 @@ impl Host {
                 let called = std::time::Instant::now();
                 crate::xefg::before_present();
                 presented(p.swap_chain.Present(0, present_flags()));
-                crate::xefg::after_present();
+                crate::xefg::after_present(flown);
                 if flown != 0 {
                     present_ahead(flown, air, called.elapsed());
                 }

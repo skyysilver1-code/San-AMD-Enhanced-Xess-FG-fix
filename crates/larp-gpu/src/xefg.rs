@@ -13,6 +13,8 @@
 //! Ported from MrEikka/jaxe (GPL-3.0, as larp), `crates/jaxe-gpu/src/xefg.rs`. While its swap chain presents,
 //! FSR/DLSS frame generation ([`crate::dlssfg`]) and AMD's swap chain ([`crate::fsrfg`]) stay off: one generator.
 
+mod history;
+
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -283,31 +285,16 @@ struct Running {
     /// The frame id last given to `xellSleep`.
     slept: Option<u32>,
     meter: Meter,
-    /// The resources tagged for the last [`KEPT_PRESENTS`] presents (depth, motion vectors, HUD-less picture),
-    /// newest last: see [`keep`].
-    kept: std::collections::VecDeque<[ID3D12Resource; 3]>,
+    // The SDK is given RV_ONLY_NOW and an open list. Keep a conservative
+    // extra history without assuming a particular Intel queue schedule.
+    kept: history::History<[ID3D12Resource; 3]>,
 }
-
-/// How many presents a tagged frame's resources are kept for past the present that tagged them. Intel's swap chain
-/// reads a frame's inputs on its own queues, at that present and while it paces the generated pictures after it;
-/// the hold on the present's copy list ends when that list has run, which can be before. On an RX 7900 GRE every
-/// XeSS FG session ended in a device removal with a page fault at freed memory, every list of ours run and only
-/// Intel's next lists left; none without XeSS FG. Six presents cover a multiplier of 4 with room.
-const KEPT_PRESENTS: usize = 6;
 
 /// Lets go of the kept resources: before the swap chain's buffers are made again (a back buffer, the HUD-less
 /// picture of a frame drawn with planes, must have no reference left then). The caller has waited for the card.
 pub(crate) fn release_kept() {
     if let Some(r) = held().as_mut() {
         r.kept.clear();
-    }
-}
-
-/// Keeps `res` referenced for the next [`KEPT_PRESENTS`] presents, letting the oldest go.
-fn keep(r: &mut Running, res: [ID3D12Resource; 3]) {
-    r.kept.push_back(res);
-    while r.kept.len() > KEPT_PRESENTS {
-        r.kept.pop_front();
     }
 }
 
@@ -456,9 +443,10 @@ pub(crate) fn swap_chain(
         asked = asked(),
         most = props.max_supported_interpolations + 1,
         multiplier = interpolated + 1,
+        copy_completion_guard = true,
         "XeSS frame generation: its swap chain presents"
     );
-    *held() = Some(Running { fg, xell, id: 0, flags, enabled: false, tagged: false, slept: None, meter: Meter::new(), kept: Default::default() });
+    *held() = Some(Running { fg, xell, id: 0, flags, enabled: false, tagged: false, slept: None, meter: Meter::new(), kept: history::History::new() });
     PRESENTS.store(true, Relaxed);
     SHOWN_EACH.store(0, Relaxed);
     // SAFETY: the SDK hands out an IDXGISwapChain4 with a reference for us.
@@ -553,6 +541,8 @@ pub(crate) fn tag(
         }
         code
     };
+    // A later tag can fail after earlier calls recorded commands.
+    r.kept.tag([input.depth.clone(), input.vectors.clone(), hudless.clone()]);
     if code != SUCCESS {
         static SAID: AtomicBool = AtomicBool::new(false);
         if !SAID.swap(true, Relaxed) {
@@ -560,12 +550,10 @@ pub(crate) fn tag(
         }
         set_enabled(api, r, false);
         // Some may have been tagged (recorded into the list) before the failure.
-        keep(r, [input.depth.clone(), input.vectors.clone(), hudless.clone()]);
         return Some([input.depth, input.vectors]);
     }
     r.tagged = true;
     set_enabled(api, r, true);
-    keep(r, [input.depth.clone(), input.vectors.clone(), hudless.clone()]);
     Some([input.depth, input.vectors])
 }
 
@@ -609,7 +597,7 @@ pub(crate) fn before_present() {
 }
 
 /// Right after the present call: what the present showed.
-pub(crate) fn after_present() {
+pub(crate) fn after_present(submission: u64) {
     let mut running = held();
     let Some(r) = running.as_mut() else { return };
     let Some(api) = api() else { return };
@@ -619,6 +607,7 @@ pub(crate) fn after_present() {
         (api.xell_marker)(r.xell, r.id, XELL_PRESENT_END);
         (api.last_status)(r.fg, &mut status);
     }
+    r.kept.presented(submission, crate::host::finished());
     r.id = r.id.wrapping_add(1);
     r.meter.presented(status.frames_presented);
     // The next frame starts here on the presenting thread: XeLL's wait for it.

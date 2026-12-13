@@ -752,6 +752,7 @@ impl Hub {
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
         let (pads, keys) = shoulder_swap(recenter_input(held_at_menu(menu_input(pads, perf_key(keys)))));
+        larp_gpu::note_left_trigger(pads[0].as_ref().map_or(0.0, |pad| pad.left_trigger));
         let events = self.state().poll(&self.devices, pads, keys);
         stats::polled();
         self.deliver(events);
