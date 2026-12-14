@@ -1,3 +1,13 @@
+# San 1.5.4 · Frame Warp Test 1
+
+[Download the Windows x64 prerelease](https://github.com/skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix/releases/tag/framewarp-1.5.4-test.1) · [Setup and log guide](FRAME-WARP-TEST.md)
+
+Extract into a new folder. Open SanLauncher.exe and select your game data. Enable Frame Warp and Frame Warp controller. For XeSS 2×, choose FSR upscaling, xess as the generator, 2x generation and Allow Frame Warp with XeSS FG. Restart after changes. Start at 12 ms prediction and adjust to taste.
+
+This experimental branch includes controller prediction, native mouse correction and a separate diagnostic log. Only real frames get a fresh correction. FSR frame generation bypasses warp. This package includes no game files, saves or personal settings.
+
+## Original project documentation
+
 # San AMD-Enhanced
 
 A beginner-friendly **Xbox Series X|S → Windows 10/11 x64 Direct3D 12 translation layer and native launcher**, forked from [`llama-spec/larp-amd-enhanced`](https://github.com/llama-spec/larp-amd-enhanced) (`GPL-3.0-or-later`) with an AMD Radeon–focused workflow, a lightweight Dark/Light WPF launcher (`SanLauncher.exe`), and a one-click `Setup.exe` installer.

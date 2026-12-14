@@ -60,7 +60,50 @@ const DEFAULT: &str = if cfg!(feature = "diagnostics") {
     "info"
 };
 
+// Play sets a separate destination. Only these modules' structured diagnostics
+// are included. Skip SDK free text, unrelated game logs and user paths.
+struct LimitedLog {
+    file: std::fs::File,
+    remaining: usize,
+}
+
+impl std::io::Write for LimitedLog {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if bytes.len() <= self.remaining {
+            self.file.write_all(bytes)?;
+            self.remaining -= bytes.len();
+        } else if self.remaining > 0 {
+            self.remaining = 0;
+            self.file.write_all(b"Frame Warp log limit reached.\n")?;
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.flush()
+    }
+}
+
+fn session_log() -> Option<std::sync::Mutex<LimitedLog>> {
+    let path = std::env::var_os("LARP_FRAME_WARP_LOG").map(std::path::PathBuf::from)?;
+    if !std::env::args_os().nth(1).is_some_and(|arg| arg == "run") {
+        return None;
+    }
+    let file = std::fs::File::create(path).map_err(|err| eprintln!("Frame Warp log unavailable: {err}")).ok()?;
+    Some(std::sync::Mutex::new(LimitedLog { file, remaining: 2 * 1024 * 1024 }))
+}
+
 pub fn init() {
+    use tracing_subscriber::Layer;
+    let session = session_log().map(|writer| {
+        tracing_subscriber::fmt::layer()
+            .with_ansi(false)
+            .with_writer(writer)
+            .with_filter(tracing_subscriber::filter::filter_fn(|meta| {
+                matches!(meta.target(), "larp_gpu::frame_warp" | "larp_gpu::xefg" | "frame_warp_session")
+                    && meta.fields().field("text").is_none()
+            }))
+    });
     let filter = std::env::var("LARP_LOG")
         .or_else(|_| std::env::var("RUST_LOG"))
         .ok()
@@ -70,6 +113,7 @@ pub fn init() {
     // anew), when that is set: a launcher that keeps no console output left
     // nothing to read after a crash or a freeze.
     let file = std::env::var_os("LARP_DATA_DIR")
+        .filter(|_| std::env::args_os().nth(1).is_some_and(|arg| arg == "run"))
         .map(|dir| std::path::Path::new(&dir).join("play.log"))
         .and_then(|path| std::fs::File::create(path).ok())
         .map(|file| {
@@ -87,5 +131,6 @@ pub fn init() {
                 .with_writer(std::io::stderr),
         )
         .with(file)
+        .with(session)
         .try_init();
 }

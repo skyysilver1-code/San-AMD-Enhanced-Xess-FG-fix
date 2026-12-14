@@ -285,7 +285,7 @@ pub(crate) fn wrap(
     queue: &windows::Win32::Graphics::Direct3D12::ID3D12CommandQueue,
 ) -> Result<windows::Win32::Graphics::Dxgi::IDXGISwapChain3, Option<windows::Win32::Graphics::Dxgi::IDXGISwapChain3>> {
     use windows::Win32::Graphics::Dxgi::{IDXGISwapChain3, IDXGISwapChain4};
-    if !proxy_asked() || proxy() {
+    if !proxy_asked() || proxy() || crate::xefg::on() {
         return Err(Some(swap_chain));
     }
     let Some(api) = ffx::api() else {

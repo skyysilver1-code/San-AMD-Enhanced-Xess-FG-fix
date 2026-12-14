@@ -152,7 +152,11 @@ static VERSION: OnceLock<String> = OnceLock::new();
 fn asked() -> u32 {
     static ENV: OnceLock<u32> = OnceLock::new();
     let env = *ENV.get_or_init(|| std::env::var("LARP_XESS_FG").ok().and_then(|v| v.trim().trim_end_matches(['x', 'X']).parse().ok()).filter(|n| (2..=4).contains(n)).unwrap_or(0));
-    match crate::dlssfg::xess_choice() {
+    requested(crate::dlssfg::xess_choice(), env)
+}
+
+fn requested(choice: (Option<bool>, u32), env: u32) -> u32 {
+    match choice {
         (Some(true), count) if count > 0 => (count + 1).clamp(2, 4),
         (Some(true), _) => 0,
         (Some(false), _) => 0,
@@ -171,7 +175,7 @@ fn xess_dir() -> Result<String, String> {
     if dir.join("libxess_fg.dll").is_file() {
         Ok(dir.to_string_lossy().into_owned())
     } else {
-        Err(format!("LARP_XESS_PATH unset and no libxess_fg.dll in {}", dir.display()))
+        Err("LARP_XESS_PATH unset and no libxess_fg.dll in bin/xess".to_owned())
     }
 }
 
@@ -208,7 +212,7 @@ fn load() -> Result<Api, String> {
         let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
         // SAFETY: a terminated path.
         let module = unsafe { LoadLibraryExW(wide.as_ptr(), null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH) };
-        if module.is_null() { Err(format!("no {path}")) } else { Ok(module) }
+        if module.is_null() { Err(format!("cannot load {name}: {}", std::io::Error::last_os_error())) } else { Ok(module) }
     };
     let xell = open("libxell.dll")?;
     let fg = open("libxess_fg.dll")?;
@@ -627,5 +631,20 @@ pub(crate) fn after_present(submission: u64) {
             tracing::info!(shown = status.frames_presented, "XeSS frame generation: generating");
         }
         SHOWN_EACH.store(status.frames_presented, Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::requested;
+
+    #[test]
+    fn explicit_backend_overrides_inherited_request() {
+        assert_eq!(requested((Some(true), 1), 0), 2);
+        assert_eq!(requested((Some(true), 0), 2), 0);
+        assert_eq!(requested((Some(true), 2), 4), 3);
+        assert_eq!(requested((Some(true), 3), 0), 4);
+        assert_eq!(requested((Some(false), 1), 2), 0);
+        assert_eq!(requested((None, 0), 2), 2);
     }
 }

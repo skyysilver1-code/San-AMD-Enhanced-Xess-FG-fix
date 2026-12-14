@@ -15005,11 +15005,14 @@ impl Host {
                 }
             }
         }
+        use crate::frame_warp::{count, Event};
+        crate::frame_warp::report(desc.Format.0);
         // Frame generation shows the frame itself, behind the frames it
         // generates before it, unless the frame is read back at once.
         let read_now = crate::capture::wanted(frame) || crate::capture::listed(frame);
         let laid: Vec<crate::dlssfg::Over> = over.iter().map(|plane| (plane.0, plane.1)).collect();
         if crate::dlssfg::present(self, &p.swap_chain, shown, &laid, [own.0, own.1], [width, height], format, read_now) {
+            count(Event::Internal);
             p.meter.frame(p.hwnd);
             return Some(false);
         }
@@ -15044,6 +15047,25 @@ impl Host {
             // Its card time under its own name; it goes with the
             // submission made of it below (`crate::cardzones::layer`).
             crate::cardzones::layer(list, false, "layer: the present's copy");
+            // Sample after acquiring the back buffer. Preserve the exact-copy path
+            // for idle input, captures, unsupported textures or a missing pipeline.
+            let warp = if read_now {
+                count(Event::Capture);
+                None
+            } else if desc.Flags.contains(D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE) {
+                count(Event::Denied);
+                None
+            } else if !matches!(desc.Format.0, 9 | 10 | 23 | 24 | 27 | 28 | 87 | 90) {
+                count(Event::Format);
+                None
+            } else {
+                crate::frame_warp::sample([own.0, own.1]).filter(|_| {
+                    let ready = crate::planes::ready(self, format);
+                    if !ready { count(Event::Pipeline); }
+                    ready
+                })
+            };
+            let whole = whole && warp.is_none();
             let reads = if whole { crate::barriers::ACCESS_COPY_SOURCE } else { crate::barriers::ACCESS_SHADER_RESOURCE };
             let (mut read, mut unread) = crate::barriers::bracket(shown, reads);
             for plane in &over {
@@ -15064,6 +15086,7 @@ impl Host {
             }
             // The picture: the first plane, then the others over it. With
             // planes drawn, a saved frame is read from the picture.
+            let mut warp_drawn = false;
             let drawn = !whole || !over.is_empty();
             let mut state = D3D12_RESOURCE_STATE_PRESENT;
             let to = |state: &mut D3D12_RESOURCE_STATES, next: D3D12_RESOURCE_STATES| {
@@ -15077,7 +15100,14 @@ impl Host {
             if drawn {
                 to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
                 if !whole {
-                    crate::planes::record(self, list, &back, [width, height], format, texture, format, false);
+                    if let Some(params) = warp {
+                        let target = self.rtv(0, Some(&back), None);
+                        warp_drawn = crate::planes::draw_plane(self, list, target, [width, height], format, texture, format, false, params);
+                        count(if warp_drawn { Event::Recorded } else { Event::Pipeline });
+                    }
+                    if !warp_drawn {
+                        crate::planes::record(self, list, &back, [width, height], format, texture, format, false);
+                    }
                     // Taken now (valid only now), before the interface planes go over it; left as a render target.
                     if let Some(inputs) = crate::xefg::tag(list, &back, D3D12_RESOURCE_STATE_RENDER_TARGET, [width, height]) {
                         copy.hold(Box::new(inputs));
@@ -15128,6 +15158,7 @@ impl Host {
                     0
                 }
             };
+            if warp_drawn { count(Event::Submitted); }
             #[cfg(feature = "diagnostics")]
             crate::passrec::rows_sent(rows, flown);
             if let Some(mut panel) = overlay.take() {

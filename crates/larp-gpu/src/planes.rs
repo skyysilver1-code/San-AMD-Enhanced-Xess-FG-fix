@@ -36,6 +36,8 @@ cbuffer Params : register(b0) {
     float paper_white_nits;
     uint flags;
     float bar_u_scale;
+    float4 turn;
+    float4 lens;
 };
 struct Corner {
     float4 at : SV_Position;
@@ -64,6 +66,15 @@ float4 texel(Corner c) : SV_Target {
     // On taller outputs (16:10) its sides crop; on wider ones (21:9, 32:9), only rows
     // that are opaque black at both edges (cinematic bars) extend across the wings.
     float2 uv = c.uv;
+    if (lens.x > 0.0) {
+        // Inverse-map the new view ray into the old camera (+Y down).
+        float2 ray = (uv * 2.0 - 1.0) * lens.xy;
+        float y = turn.w * ray.y + turn.z;
+        float z = turn.w - turn.z * ray.y;
+        float x = turn.y * ray.x + turn.x * z;
+        z = turn.y * z - turn.x * ray.x;
+        uv = saturate(0.5 + 0.5 * float2(x, y) / (max(z, 0.01) * lens.xy));
+    }
     if (bar_u_scale != 0.0) {
         uv.x = (uv.x - 0.5) * bar_u_scale + 0.5;
     }
@@ -200,7 +211,7 @@ impl Pass {
                     Constants: D3D12_ROOT_CONSTANTS {
                         ShaderRegister: 0,
                         RegisterSpace: 0,
-                        Num32BitValues: 4,
+                        Num32BitValues: 12,
                     },
                 },
                 ShaderVisibility: D3D12_SHADER_VISIBILITY_PIXEL,
@@ -408,6 +419,25 @@ pub(crate) fn record_to(
     viewed: DXGI_FORMAT,
     blend: bool,
 ) -> bool {
+    draw_plane(host, list, target, size, format, plane, viewed, blend, [0.0; 8])
+}
+
+pub(crate) fn ready(host: &crate::host::Host, format: DXGI_FORMAT) -> bool {
+    pass(&host.device).and_then(|p| p.pipeline(&host.device, format, false)).is_some()
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_plane(
+    host: &crate::host::Host,
+    list: &ID3D12GraphicsCommandList,
+    target: D3D12_CPU_DESCRIPTOR_HANDLE,
+    size: [u32; 2],
+    format: DXGI_FORMAT,
+    plane: &ID3D12Resource,
+    viewed: DXGI_FORMAT,
+    blend: bool,
+    warp: [f32; 8],
+) -> bool {
     let Some(pass) = pass(&host.device) else { return false };
     let Some(pipeline) = pass.pipeline(&host.device, format, blend) else { return false };
     let slot = pass.next.fetch_add(1, Ordering::Relaxed) % VIEWS;
@@ -454,7 +484,9 @@ pub(crate) fn record_to(
             let source = plane.GetDesc();
             bar_u_scale = interface_u_scale(size, [source.Width, u64::from(source.Height)]);
         }
-        let constants = [exposure_mul.to_bits(), paper_white.to_bits(), flags, bar_u_scale.to_bits()];
+        let mut constants = [0u32; 12];
+        constants[..4].copy_from_slice(&[exposure_mul.to_bits(), paper_white.to_bits(), flags, bar_u_scale.to_bits()]);
+        constants[4..].copy_from_slice(&warp.map(f32::to_bits));
         list.SetGraphicsRoot32BitConstants(1, constants.len() as u32, constants.as_ptr().cast(), 0);
         if !blend && window_viewport.is_some() {
             list.ClearRenderTargetView(target, &[0.0, 0.0, 0.0, 1.0], None);

@@ -1012,6 +1012,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn frame_warp_xess_ini_round_trip() {
+        for (key, text, value) in [
+            ("upscaler", "fsr", 2.0),
+            ("frame_generation", "2x", 1.0),
+            ("frame_generator", "xess", 3.0),
+            ("frame_generator", "fsr", 2.0),
+            ("frame_generation", "off", 0.0),
+        ] {
+            let def = SETTINGS.iter().find(|d| d.key == key).unwrap();
+            let pick = parse(def, text).unwrap().unwrap();
+            assert_eq!(def.choices[pick].value, value);
+            assert_eq!(def.choices[pick].text, text);
+        }
+    }
+
+    #[test]
     fn taa_bypass_follows_external_upscaler_and_explicit_overrides() {
         // Default TAA is bypassed to 0 when an external upscaler (DLSS/FSR/DittoSR) is active.
         assert_eq!(effective_block_value("taa", None, true, false), Some(0.0));

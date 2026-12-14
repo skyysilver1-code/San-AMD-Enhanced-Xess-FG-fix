@@ -159,6 +159,7 @@ unsafe extern "C" fn look_returned(_rax: u64, slot: *mut u64) {
             } else {
                 1.0
             };
+            mnk::remember_zoom(sx, sy);
             // Z up, right handed: the mouse right (+dx) turns clockwise
             // (-heading), the mouse up (-dy) raises the pitch.
             let dh = -(dx as f32) * sens * sx;

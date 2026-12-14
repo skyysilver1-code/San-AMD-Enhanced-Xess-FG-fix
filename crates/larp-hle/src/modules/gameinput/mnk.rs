@@ -622,6 +622,31 @@ pub fn take_mouse_delta_for_block(block: usize) -> (i32, i32) {
     (dx, dy)
 }
 
+// The native look hook is the only consumer. The graphics thread never
+// drains these counters, waits for a lock, or reads the title's memory.
+static LOOK_ZOOM: Mutex<[f32; 2]> = Mutex::new([1.0; 2]);
+
+pub(crate) fn remember_zoom(x: f32, y: f32) {
+    if let Ok(mut zoom) = LOOK_ZOOM.try_lock() {
+        *zoom = [x, y];
+    }
+}
+
+fn pending_look() -> Option<[f32; 2]> {
+    if !native_mouse_enabled() || !mouse_captured() || WHEEL.try_lock().ok()?.2 {
+        return None;
+    }
+    let latch = BLEND_LATCH.try_lock().ok()?;
+    if latch.0 == 0 || now_us().saturating_sub(latch.1) > 80_000 {
+        return None;
+    }
+    let [sx, sy] = *LOOK_ZOOM.try_lock().ok()?;
+    let x = RAW_DX.load(Ordering::Relaxed) as f32;
+    let y = RAW_DY.load(Ordering::Relaxed) as f32;
+    let sens = mouse_sensitivity();
+    Some([x * sens * sx, (if mouse_invert_y() { -y } else { y }) * sens * sy])
+}
+
 /// Asks for raw mouse input on the title's window (its own thread).
 pub(crate) fn register_raw_mouse(hwnd: HWND) {
     use windows_sys::Win32::UI::Input::{RAWINPUTDEVICE, RegisterRawInputDevices};
@@ -632,6 +657,7 @@ pub(crate) fn register_raw_mouse(hwnd: HWND) {
     if !unsafe { wm::GetParent(hwnd) }.is_null() {
         return;
     }
+    larp_gpu::frame_warp::set_source(pending_look);
     GAME_HWND.store(hwnd as usize, Ordering::Relaxed);
     let rid = RAWINPUTDEVICE {
         usUsagePage: 0x01,

@@ -217,6 +217,8 @@ fn main() -> Result<()> {
             card_budget,
             title_args,
         } => {
+            tracing::info!(target: "frame_warp_session", build = header::build_name(), base = header::commit(),
+                "Frame Warp diagnostic session");
             // The log's first lines: which larp this is and what it runs on.
             header::print(&run_options(
                 unimplemented,
