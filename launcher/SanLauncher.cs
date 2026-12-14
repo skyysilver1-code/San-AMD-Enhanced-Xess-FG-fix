@@ -207,6 +207,12 @@ public class SanLauncherWindow : Window
     private bool hwRt = true;
     private bool hdrEnabled = false;
     private bool evenPacing = true;
+    private bool frameWarp = false;
+    private string frameWarpZone = "0.18";
+    private string frameWarpLead = "12";
+    private bool frameWarpInvert = false;
+    private bool frameWarpPad = true;
+    private bool frameWarpXess = false;
     private bool asyncCompile = true;
     private bool holdAll = true;
     private bool skipEmpty = true;
@@ -3307,6 +3313,26 @@ public class SanLauncherWindow : Window
                         delegate(bool b) { evenPacing = b; SaveLauncherConfig(); RefreshAll(); }));
                     dispCount++;
                 }
+                if (MatchesFilter(filter, "Frame Warp controller native mouse latency", "LARP_FRAME_WARP", ""))
+                {
+                    dispCard.Children.Add(MakeTitledToggleRow(
+                        "Frame Warp (experimental)",
+                        "Use pending native mouse movement or right-stick camera prediction. Edges may stretch.",
+                        "Env: LARP_FRAME_WARP",
+                        frameWarp,
+                        delegate(bool b) { frameWarp = b; SaveLauncherConfig(); RefreshAll(); }));
+                    dispCount++;
+                }
+                if (MatchesFilter(filter, "Allow Frame Warp with XeSS FG", "LARP_FRAME_WARP_XESS", ""))
+                {
+                    dispCard.Children.Add(MakeTitledToggleRow(
+                        "Allow Frame Warp with XeSS FG",
+                        "Experimental. Requires Frame Warp and a separately configured XeSS FG setup. Only real frames get fresh input. Ghosting is possible.",
+                        "Env: LARP_FRAME_WARP_XESS",
+                        frameWarpXess,
+                        delegate(bool b) { frameWarpXess = b; SaveLauncherConfig(); RefreshAll(); }));
+                    dispCount++;
+                }
                 if (dispCount > 0) pnlSettingsContent.Children.Add(MakeCard(dispCard));
 
                 // ---- Card 2: Gameplay & Input ----
@@ -3350,6 +3376,48 @@ public class SanLauncherWindow : Window
                         new object[] { new ComboChoice("auto", "Auto Detect"), new ComboChoice("mnk", "Mouse & Keyboard"), new ComboChoice("pad", "Controller") },
                         controlsMode,
                         delegate(string v) { controlsMode = v; SaveLauncherConfig(); }));
+                    inputCount++;
+                }
+                if (MatchesFilter(filter, "Frame Warp controller", "LARP_FRAME_WARP_PAD", ""))
+                {
+                    inputCard.Children.Add(MakeTitledToggleRow(
+                        "Frame Warp controller",
+                        "Use the right stick when Frame Warp is enabled. No mouse setup required.",
+                        "Env: LARP_FRAME_WARP_PAD",
+                        frameWarpPad,
+                        delegate(bool v) { frameWarpPad = v; SaveLauncherConfig(); }));
+                    inputCount++;
+                }
+                if (MatchesFilter(filter, "Frame Warp invert Y", "LARP_FRAME_WARP_PAD_INVERT_Y", ""))
+                {
+                    inputCard.Children.Add(MakeTitledToggleRow(
+                        "Frame Warp invert Y",
+                        "Match the vertical direction of an inverted in-game camera.",
+                        "Env: LARP_FRAME_WARP_PAD_INVERT_Y",
+                        frameWarpInvert,
+                        delegate(bool v) { frameWarpInvert = v; SaveLauncherConfig(); }));
+                    inputCount++;
+                }
+                if (MatchesFilter(filter, "Frame Warp controller strength", "LARP_FRAME_WARP_PAD_MS", ""))
+                {
+                    inputCard.Children.Add(MakeTitledComboRow(
+                        "Frame Warp controller strength",
+                        "Predict this far ahead. Reduce if the camera jumps when you stop.",
+                        "Env: LARP_FRAME_WARP_PAD_MS",
+                        new object[] { new ComboChoice("4", "Low (4 ms)"), new ComboChoice("8", "Gentle (8 ms)"), new ComboChoice("12", "Normal (12 ms)"), new ComboChoice("16", "High (16 ms)"), new ComboChoice("20", "Very high (20 ms)") },
+                        frameWarpLead,
+                        delegate(string v) { frameWarpLead = v; SaveLauncherConfig(); }));
+                    inputCount++;
+                }
+                if (MatchesFilter(filter, "Frame Warp right-stick deadzone", "LARP_FRAME_WARP_PAD_DEADZONE", ""))
+                {
+                    inputCard.Children.Add(MakeTitledComboRow(
+                        "Frame Warp right-stick deadzone",
+                        "Match the in-game deadzone. Increase if the picture moves at rest.",
+                        "Env: LARP_FRAME_WARP_PAD_DEADZONE",
+                        new object[] { new ComboChoice("0.05", "5%"), new ComboChoice("0.10", "10%"), new ComboChoice("0.15", "15%"), new ComboChoice("0.18", "18%"), new ComboChoice("0.20", "20%"), new ComboChoice("0.25", "25%"), new ComboChoice("0.30", "30%") },
+                        frameWarpZone,
+                        delegate(string v) { frameWarpZone = v; SaveLauncherConfig(); }));
                     inputCount++;
                 }
                 if (MatchesFilter(filter, "Button Prompts Icons", "LARP_PROMPTS", promptStyle))
@@ -4071,6 +4139,12 @@ public class SanLauncherWindow : Window
         fpsCap = "60";
         psoWait = "1";
         evenPacing = true;
+        frameWarp = false;
+        frameWarpZone = "0.18";
+        frameWarpLead = "12";
+        frameWarpInvert = false;
+        frameWarpPad = true;
+        frameWarpXess = false;
         asyncCompile = true;
         holdAll = true;
         skipEmpty = true;
@@ -5123,6 +5197,12 @@ public class SanLauncherWindow : Window
         psi.EnvironmentVariables["LARP_COMPILE_ASYNC"] = asyncCompile ? "1" : "0";
         psi.EnvironmentVariables["LARP_SKIP_EMPTY_LISTS"] = skipEmpty ? "1" : "0";
         psi.EnvironmentVariables["LARP_EVEN_PACING"] = evenPacing ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP_XESS"] = frameWarpXess ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP"] = frameWarp ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_DEADZONE"] = frameWarpZone;
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_MS"] = frameWarpLead;
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_INVERT_Y"] = (frameWarpInvert ? "1" : "0");
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD"] = (frameWarpPad ? "1" : "0");
         psi.EnvironmentVariables["LARP_DISPLAY_MODE"] = "windowed";
         psi.EnvironmentVariables["LARP_HW_RT"] = hwRt ? "1" : "0";
         if (bvhFences == "Auto") psi.EnvironmentVariables.Remove("LARP_BVH_FENCES");
@@ -5584,6 +5664,12 @@ public class SanLauncherWindow : Window
         psi.EnvironmentVariables["LARP_CONTROLS"] = controlsMode;
         psi.EnvironmentVariables["LARP_HDR"] = hdrEnabled ? "1" : "0";
         psi.EnvironmentVariables["LARP_EVEN_PACING"] = evenPacing ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP_XESS"] = frameWarpXess ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP"] = frameWarp ? "1" : "0";
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_DEADZONE"] = frameWarpZone;
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_MS"] = frameWarpLead;
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD_INVERT_Y"] = (frameWarpInvert ? "1" : "0");
+        psi.EnvironmentVariables["LARP_FRAME_WARP_PAD"] = (frameWarpPad ? "1" : "0");
         psi.EnvironmentVariables["LARP_COMPILE_ASYNC"] = asyncCompile ? "1" : "0";
         psi.EnvironmentVariables["LARP_SKIP_EMPTY_LISTS"] = skipEmpty ? "1" : "0";
         if (string.Equals(dynamicVram, "On", StringComparison.OrdinalIgnoreCase))
@@ -6985,6 +7071,12 @@ public class SanLauncherWindow : Window
                 "hw_rt=" + (hwRt ? "1" : "0"),
                 "hdr=" + (hdrEnabled ? "1" : "0"),
                 "even_pacing=" + (evenPacing ? "1" : "0"),
+                "frame_warp_xess=" + (frameWarpXess ? "1" : "0"),
+                "frame_warp=" + (frameWarp ? "1" : "0"),
+                "frame_warp_pad_deadzone=" + frameWarpZone,
+                "frame_warp_pad_ms=" + frameWarpLead,
+                "frame_warp_pad_invert_y=" + (frameWarpInvert ? "1" : "0"),
+                "frame_warp_pad=" + (frameWarpPad ? "1" : "0"),
                 "async_compile=" + (asyncCompile ? "1" : "0"),
                 "hold_all=" + (holdAll ? "1" : "0"),
                 "skip_empty=" + (skipEmpty ? "1" : "0"),
@@ -7047,6 +7139,12 @@ public class SanLauncherWindow : Window
                 else if (k == "hw_rt") hwRt = (v == "1");
                 else if (k == "hdr") hdrEnabled = (v == "1");
                 else if (k == "even_pacing") evenPacing = (v == "1");
+                else if (k == "frame_warp_xess") frameWarpXess = (v == "1");
+                else if (k == "frame_warp") frameWarp = (v == "1");
+                else if (k == "frame_warp_pad_deadzone") frameWarpZone = v;
+                else if (k == "frame_warp_pad_ms") frameWarpLead = v;
+                else if (k == "frame_warp_pad_invert_y") frameWarpInvert = (v == "1");
+                else if (k == "frame_warp_pad") frameWarpPad = (v == "1");
                 else if (k == "async_compile") asyncCompile = (v == "1");
                 else if (k == "hold_all") holdAll = (v == "1");
                 else if (k == "skip_empty") skipEmpty = (v == "1");

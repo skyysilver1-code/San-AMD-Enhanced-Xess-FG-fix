@@ -658,7 +658,7 @@ impl Hub {
     /// Reads the host once; device callbacks run on the calling thread.
     fn poll(&self) {
         stats::poll_begins();
-        let (pads, keys) = {
+        let (pads, keys, trainer) = {
             let asked = Instant::now();
             let mut source = lock(&self.source);
             let wait = asked.elapsed();
@@ -674,11 +674,18 @@ impl Hub {
             let typed = Instant::now();
             let keys = source.keys();
             stats::poll_host(wait, typed.elapsed());
-            (pads, keys)
+            (pads, keys, held_by_trainer != 0)
         };
         #[cfg(feature = "diagnostics")]
         let keys = record_keys(keys);
         let (pads, keys) = held_at_menu(menu_input(pads, perf_key(keys)));
+        if larp_gpu::frame_warp::controller_enabled() {
+            let active = !trainer && pads.iter().any(Option::is_some) && host::focused()
+                && !crate::mousehook::is_menu_or_paused() && !crate::mousehook::is_radial_wheel_active();
+            larp_gpu::frame_warp::gamepads(if active {
+                pads.map(|slot| slot.map(|pad| [pad.right_x, pad.right_y]))
+            } else { [None; PADS] });
+        }
         let events = self.state().poll(&self.devices, pads, keys);
         stats::polled();
         self.deliver(events);
@@ -1587,7 +1594,7 @@ mod host {
     }
 
     /// The foreground window is one of ours (the title's or our fallback).
-    fn focused() -> bool {
+    pub(super) fn focused() -> bool {
         let mut process = 0;
         // SAFETY: plain queries; a null window gives process 0.
         unsafe {

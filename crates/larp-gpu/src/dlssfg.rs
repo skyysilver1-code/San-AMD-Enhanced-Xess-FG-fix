@@ -622,9 +622,16 @@ fn input_copies(depth: &ID3D12Resource, vectors: &ID3D12Resource) -> Option<Arc<
 /// `title_list`: the frame's depth and motion vectors are copied where the
 /// dispatch stands, and its camera is read.
 pub(crate) fn dispatched(list: &HostList, title_list: This, d: &Dispatched) {
-    if generated_each() == 0 && !crate::xefg::on() {
-        return;
+    let fg = generated_each() != 0 || crate::xefg::on();
+    let watch = crate::frame_warp::controller_enabled();
+    if !fg && !watch { return; }
+    let camera = CAMERA_SOURCE.get().and_then(|read| read());
+    if watch {
+        if let Some(c) = camera {
+            crate::frame_warp::camera(c.matrix, c.fov_degrees, d.reset);
+        }
     }
+    if !fg { return; }
     let _zone = larp_tracy::zone!("frame generation: copy the frame's inputs");
     let (Some(depth), Some(vectors)) = (crate::resource::host_resource(d.depth), crate::resource::host_resource(d.vectors)) else {
         return;
@@ -663,7 +670,7 @@ pub(crate) fn dispatched(list: &HostList, title_list: This, d: &Dispatched) {
         depth_inverted: d.depth_inverted,
         vectors_jittered: d.vectors_jittered,
         vectors_at_output: d.vectors_at_output,
-        camera: CAMERA_SOURCE.get().and_then(|read| read()),
+        camera,
     };
     let key = title_list as usize;
     let mut pending = held(&PENDING);

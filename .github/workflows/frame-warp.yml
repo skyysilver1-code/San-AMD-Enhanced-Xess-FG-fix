@@ -1,0 +1,51 @@
+name: Frame Warp Windows build
+on:
+  push:
+    branches: ['experimental/frame-warp']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compile Windows runtime and launcher
+        shell: pwsh
+        run: |
+          rustup show active-toolchain
+          if ($LASTEXITCODE) { throw 'Rust toolchain setup failed' }
+          ./Build-FrameWarp.ps1
+      - name: Include verified San 1.2.0 portable dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'san.zip'
+          Invoke-WebRequest 'https://github.com/san7712/San-AMD-Enhanced/releases/download/v1.2.0/San-AMD-Enhanced-1.2.0-Portable.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '9d5307654a2b992f787443ecdbf854a0f09e10e7d8de263da3a8b4a4c5086d97') { throw 'Portable checksum mismatch' }
+          Expand-Archive $zip -DestinationPath base
+          $root = (Get-ChildItem base -Filter SanLauncher.exe -Recurse | Select-Object -First 1).Directory.FullName
+          if (!$root) { throw 'Missing portable root' }
+          Copy-Item -LiteralPath $root -Destination portable -Recurse
+          Copy-Item 'target/frame-warp/*' portable -Force -Recurse
+          Copy-Item FRAME-WARP.md,LICENSE portable -Force
+          foreach ($f in 'SanLauncher.exe','bin/larp.exe') {
+            if ((Get-FileHash "portable/$f").Hash -ne (Get-FileHash "target/frame-warp/$f").Hash) {throw "Wrong binary $f"}
+          }
+          foreach ($f in 'bin/SDL3.dll','bin/D3D12/D3D12Core.dll','bin/fsr/amd_fidelityfx_loader_dx12.dll','bin/shader-replace/*.dxil') {
+            if (!(Test-Path "portable/$f")) { throw "Missing $f" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: San-FrameWarp-Controller-Windows-x64
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14

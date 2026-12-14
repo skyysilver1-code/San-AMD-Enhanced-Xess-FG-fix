@@ -14972,6 +14972,15 @@ impl Host {
             // Its card time under its own name; it goes with the
             // submission made of it below (`crate::cardzones::layer`).
             crate::cardzones::layer(list, false, "layer: the present's copy");
+            // Sample after acquiring the back buffer. Preserve the exact-copy path
+            // for idle input, captures, unsupported textures or a missing pipeline.
+            let warp = if read_now || desc.Flags.contains(D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE)
+                || !matches!(desc.Format.0, 9 | 10 | 23 | 24 | 27 | 28 | 87 | 90) {
+                None
+            } else {
+                crate::frame_warp::sample([own.0, own.1]).filter(|_| crate::planes::ready(self, format))
+            };
+            let whole = whole && warp.is_none();
             let reads = if whole { crate::barriers::ACCESS_COPY_SOURCE } else { crate::barriers::ACCESS_SHADER_RESOURCE };
             let (mut read, mut unread) = crate::barriers::bracket(shown, reads);
             for plane in &over {
@@ -14984,7 +14993,7 @@ impl Host {
             // one (same size as the back buffer only when copied whole; else generation pauses for the frame).
             if whole {
                 crate::xefg::tag(list, texture, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]);
-            } else {
+            } else if warp.is_none() {
                 crate::xefg::tag(list, texture, D3D12_RESOURCE_STATES(0x40 | 0x80), [own.0, own.1]);
             }
             // The picture: the first plane, then the others over it. With
@@ -15001,7 +15010,17 @@ impl Host {
             }
             if drawn {
                 to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
-                if !whole {
+                if let Some(params) = warp {
+                    let target = self.rtv(0, Some(&back), None);
+                    crate::planes::draw_plane(self, list, target, [width, height], format, texture, format, false, params);
+                    if crate::xefg::presents() {
+                        // ONLY_NOW copies the transformed picture before any UI.
+                        // The unwarped title texture would look like a giant UI diff.
+                        to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
+                        crate::xefg::tag(list, &back, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]);
+                        to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                    }
+                } else if !whole {
                     crate::planes::record(self, list, &back, [width, height], format, texture, format, false);
                 }
                 for plane in &over {
