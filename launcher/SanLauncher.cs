@@ -28,8 +28,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Launcher and settings for the San AMD-Enhanced larp build (GPL-3.0)")]
 [assembly: System.Reflection.AssemblyCompany("skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix")]
 [assembly: System.Reflection.AssemblyCopyright("GPL-3.0-or-later")]
-[assembly: System.Reflection.AssemblyVersion("1.5.4.1")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.4.1")]
+[assembly: System.Reflection.AssemblyVersion("1.5.4.2")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.4.2")]
 
 public sealed class F10Option
 {
@@ -543,7 +543,7 @@ public class SanLauncherWindow : Window
         ApplySilentDefaultsIfUnset();
         LoadControlsIni();
 
-        Title = "San 1.5.4 | Frame Warp Test 1";
+        Title = "San 1.5.4 | Frame Warp Test 2";
         LoadEmbeddedWindowIcon();
         Width = 1020;
         Height = 690;
@@ -2387,7 +2387,7 @@ public class SanLauncherWindow : Window
 
         StackPanel titleStack = new StackPanel();
         StackPanel titleLine = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock hdrTitle = new TextBlock { Text = "San 1.5.4 - Frame Warp Test 1", FontSize = 24, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock hdrTitle = new TextBlock { Text = "San 1.5.4 - Frame Warp Test 2", FontSize = 24, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         hdrTitle.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
         titleLine.Children.Add(hdrTitle);
 

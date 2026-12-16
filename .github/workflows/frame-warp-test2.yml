@@ -1,0 +1,111 @@
+name: Frame Warp 1.5.4 Test 2
+on:
+  push:
+    branches: ['xess-fg-fix']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build and verify Windows portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup show active-toolchain
+          if ($LASTEXITCODE) { throw 'Toolchain setup failed' }
+          ./Build-FrameWarp.ps1
+          function Get-VerifiedArchive($url, $hash, $name) {
+            $file = Join-Path $env:RUNNER_TEMP "$name.zip"
+            Invoke-WebRequest $url -OutFile $file -MaximumRetryCount 3
+            if ((Get-FileHash $file).Hash -ne $hash) { throw "Invalid $name download" }
+            Expand-Archive $file -DestinationPath $name
+          }
+          # Only copy the portable dependencies shared with the previous test.
+          Get-VerifiedArchive 'https://github.com/skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix/releases/download/framewarp-1.0.0-rc.1/San-FrameWarp-Controller-Windows-x64.zip' '9ddb46511c01319d75dda9c4ab7ed6e7f226e88469776d2b6f0c048708303360' 'base'
+          Get-VerifiedArchive 'https://github.com/intel/xess/releases/download/v3.0.2/XeSS_SDK_3.0.2.zip' '88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990' 'intel'
+          $dir = 'San-1.5.4-FrameWarp-Test2'
+          $zip = "$dir-Portable.zip"
+          New-Item -ItemType Directory -Path "$dir/bin/xess" -Force | Out-Null
+          Copy-Item base/bin/D3D12,base/bin/fsr,base/bin/SDL3.dll,base/bin/SDL3-LICENSE.txt "$dir/bin/" -Recurse
+          Copy-Item intel/bin/libxess_fg.dll,intel/bin/libxell.dll "$dir/bin/xess/"
+          Copy-Item intel/LICENSE.txt "$dir/bin/xess/LICENSE-XeSS.txt"
+          Copy-Item locales,LICENSE,README.md,FRAME-WARP-TEST.md,GLASSES-WEATHER.md $dir -Recurse
+          New-Item -ItemType Directory -Path "$dir/data/7952987A" -Force | Out-Null
+          Copy-Item presets/glasses-weather/settings.ini "$dir/data/7952987A/settings.ini"
+          Copy-Item presets/glasses-weather/launcher.cfg "$dir/launcher.cfg"
+          Copy-Item target/frame-warp/SanLauncher.exe $dir
+          Copy-Item target/frame-warp/bin/larp.exe,target/frame-warp/bin/shader-replace "$dir/bin/" -Recurse
+          Set-Content "$dir/version.txt" '1.5.4' -NoNewline -Encoding ascii
+          Set-Content "$dir/bin/cache_key.txt" '3c790ded50a79728' -NoNewline -Encoding ascii
+          foreach ($f in 'bin/D3D12/D3D12Core.dll','bin/fsr/amd_fidelityfx_loader_dx12.dll','bin/SDL3.dll','bin/shader-replace/*.dxil','bin/xess/LICENSE-XeSS.txt') {
+            if (!(Test-Path "$dir/$f")) { throw "Missing $f" }
+          }
+          if ((Get-FileHash "$dir/bin/xess/libxell.dll").Hash -ne 'd2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7') { throw 'XeLL mismatch' }
+          if ((Get-FileHash "$dir/bin/xess/libxess_fg.dll").Hash -ne 'ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27') { throw 'XeSS mismatch' }
+          $runtime = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$PWD/$dir/bin/larp.exe"))
+          foreach ($marker in 'Frame Warp: interval','Frame Warp: first controller rotation','copy_completion_guard','san-1.5.4-framewarp-test2') {
+            if (!$runtime.Contains($marker)) { throw "Missing marker $marker" }
+          }
+          $picture = Get-Content "$dir/data/7952987A/settings.ini" -Raw
+          foreach ($line in 'taa = 0','weather_fix = on','upscaler = fsr','frame_generation = 2x','frame_generator = xess') {
+            if (!$picture.Contains($line)) { throw "Preset missing $line" }
+          }
+          & "./$dir/bin/larp.exe" --version
+          if ($LASTEXITCODE) { throw 'Runtime smoke test failed' }
+          Compress-Archive -LiteralPath $dir -DestinationPath $zip
+          Expand-Archive $zip -DestinationPath verify
+          foreach ($f in 'SanLauncher.exe','bin/larp.exe','data/7952987A/settings.ini','launcher.cfg') {
+            if ((Get-FileHash "verify/$dir/$f").Hash -ne (Get-FileHash "$dir/$f").Hash) { throw "Build mismatch $f" }
+          }
+          foreach ($f in 'SanLauncher.exe','bin/larp.exe') {
+            if ((Get-FileHash "$dir/$f").Hash -ne (Get-FileHash "target/frame-warp/$f").Hash) { throw "Wrong staged binary $f" }
+          }
+          "$((Get-FileHash $zip).Hash.ToLowerInvariant())  $zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ready
+          path: |
+            San-1.5.4-FrameWarp-Test2-Portable.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ready
+      - name: Publish a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq San-1.5.4-FrameWarp-Test2-Portable.zip
+          cat > notes.md <<'EOF'
+          Experimental Windows x64 build based on San 1.5.4. Includes controller Frame Warp, XeSS FG libraries, diagnostics and a clean glasses and weather preset.
+
+          **Extract into a new folder.** Keep your existing installation and saves separate. Open SanLauncher.exe and select your own game data. No game files or saves are included.
+
+          1. The included preset enables FSR Native, TAA 0, XeSS 2x, Frame Warp and Weather Fix. Choose Controller or Auto Detect.
+          2. TAA 0 improved eyewear flicker in the player comparison. Longer testing is ongoing. Existing installations need to select TAA 0 and enable Weather Fix in the launcher.
+          3. Start at 12 ms prediction. Try 16 ms for more lead or 8 ms if stops feel abrupt.
+          4. Pan with the right stick and check logs/frame-warp.log for camera_samples, submitted and the XeSS picture rate.
+
+          Weather repair installs on supported game build 1.0.2.1. Natural weather transitions remain unverified. It does not force rain. The eyewear shader and glass crash workaround are unchanged.
+
+          Only real frames get a fresh correction. With XeSS the limit is 0.5 degrees. FSR frame generation bypasses warp. Prediction time is not a measured latency reduction. Binaries are unsigned.
+          EOF
+          gh release create framewarp-1.5.4-test.2 San-1.5.4-FrameWarp-Test2-Portable.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "San 1.5.4 – Frame Warp Test 2 + Glasses and Weather Preset" --notes-file notes.md

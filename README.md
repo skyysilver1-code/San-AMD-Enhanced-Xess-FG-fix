@@ -1,10 +1,12 @@
-# San 1.5.4 · Frame Warp Test 1
+# San 1.5.4 · Frame Warp Test 2
 
-[Download the Windows x64 prerelease](https://github.com/skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix/releases/tag/framewarp-1.5.4-test.1) · [Setup and log guide](FRAME-WARP-TEST.md)
+[Download the Windows x64 prerelease](https://github.com/skyysilver1-code/San-AMD-Enhanced-Xess-FG-fix/releases/tag/framewarp-1.5.4-test.2) · [Setup and log guide](FRAME-WARP-TEST.md)
 
 Extract into a new folder. Open SanLauncher.exe and select your game data. Enable Frame Warp and Frame Warp controller. For XeSS 2×, choose FSR upscaling, xess as the generator, 2x generation and Allow Frame Warp with XeSS FG. Restart after changes. Start at 12 ms prediction and adjust to taste.
 
 This experimental branch includes controller prediction, native mouse correction and a separate diagnostic log. Only real frames get a fresh correction. FSR frame generation bypasses warp. This package includes no game files, saves or personal settings.
+
+The portable package includes the [glasses and weather preset](GLASSES-WEATHER.md). It uses TAA 0 with FSR Native and enables the existing weather repair. The player reported that the eyewear flicker improved with this setting. Longer gameplay verification is ongoing.
 
 ## Original project documentation
 

@@ -3,6 +3,14 @@
 Changes of this fork (`san7712/San-AMD-Enhanced`, upstream `llama-spec/larp-amd-enhanced` / `iceboerg00/larp-amd`) on top of [gamingwithhomie/larp](https://github.com/gamingwithhomie/larp).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.4 Frame Warp Test 2] - 2026-12-15
+
+### Added
+- Merge the tested controller and native mouse Frame Warp implementation into xess-fg-fix, with XeSS compatibility and diagnostic counters.
+- Include a portable picture preset using FSR Native, TAA 0, XeSS 2x and weather_fix on. The player reported improved eyewear rendering with TAA 0. Longer testing continues.
+- Preserve the existing weather hook and glass crash workaround. Weather transitions remain unverified.
+- Publish a separate unsigned prerelease through Windows GitHub Actions with pinned dependency checksums.
+
 ## [1.5.4] - 2026-12-13
 
 ### Added

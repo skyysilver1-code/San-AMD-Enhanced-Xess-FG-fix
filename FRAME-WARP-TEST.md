@@ -1,10 +1,10 @@
-# San 1.5.4 with experimental Frame Warp, Test 1
+# San 1.5.4 with experimental Frame Warp, Test 2
 
-Keep this folder separate from your main installation. Run SanLauncher.exe from this folder. The title bar should say “San 1.5.4 | Frame Warp Test 1”. The first launch may take longer because it builds a separate cache.
+Keep this folder separate from your main installation. Run SanLauncher.exe from this folder. The title bar should say “San 1.5.4 | Frame Warp Test 2”. The first launch may take longer because it builds a separate cache.
 
 ## Play test
 
-The portable archive contains no saves or game files. For a clean extraction, select your existing game folder in Setup and use the settings below.
+The portable archive contains no saves or game files. It includes the picture preset described in GLASSES-WEATHER.md. For a clean extraction, select your existing game folder in Setup and use the settings below.
 
 - Set Input Mode to Controller or Auto Detect.
 - Under Frame Gen choose xess and 2x. Keep FSR upscaling active. Intel generation uses the libraries in bin\xess unless LARP_XESS_PATH selects another folder.

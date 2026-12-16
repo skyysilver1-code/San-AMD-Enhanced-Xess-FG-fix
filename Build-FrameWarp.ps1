@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    $env:LARP_BUILD = "san-1.5.4-framewarp-test1"
+    $env:LARP_BUILD = "san-1.5.4-framewarp-test2"
     if ($env:GITHUB_SHA) { $env:LARP_COMMIT = $env:GITHUB_SHA }
     cargo build --locked --release -p larp
     if ($LASTEXITCODE -ne 0) { throw "Rust build failed" }
