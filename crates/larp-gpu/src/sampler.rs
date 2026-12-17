@@ -5,6 +5,19 @@
 
 use windows::Win32::Graphics::Direct3D12::*;
 
+mod detail;
+
+fn texture_detail() -> detail::Detail {
+    static ACTIVE: std::sync::OnceLock<detail::Detail> = std::sync::OnceLock::new();
+    *ACTIVE.get_or_init(|| {
+        let d = detail::Detail::parse(&std::env::var("LARP_NATIVE_A").unwrap_or_default());
+        if d.secondary {
+            tracing::info!(minimum_af = d.minimum, "Native A: secondary console mip bias enabled");
+        }
+        d
+    })
+}
+
 /// The fields both forms share.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Fields {
@@ -27,7 +40,7 @@ struct Fields {
 }
 
 impl Fields {
-    fn host(&self) -> D3D12_SAMPLER_DESC {
+    fn host(&self, detail: detail::Detail) -> D3D12_SAMPLER_DESC {
         let linear = |f: u32| u32::from(f == 1 || f == 3);
         let aniso = self.mag >= 2 || self.min >= 2;
         // The console compares when the instruction says so, with the
@@ -54,7 +67,7 @@ impl Fields {
             AddressW: D3D12_TEXTURE_ADDRESS_MODE(self.address[2] as i32),
             MipLODBias: self.bias,
             MaxAnisotropy: if aniso {
-                self.anisotropy.clamp(1, 16)
+                detail.anisotropy(self.anisotropy, reduction << 7 | filter)
             } else {
                 1
             },
@@ -76,6 +89,7 @@ impl Fields {
 /// minimum and maximum LOD, LOD bias, secondary bias, anisotropy, its bias
 /// and threshold, comparison, border color, then tuning words.
 pub(crate) fn console(words: &[u32; 27]) -> D3D12_SAMPLER_DESC {
+    let detail = texture_detail();
     let f = |i: usize| f32::from_bits(words[i]);
     Fields {
         mag: words[1],
@@ -85,10 +99,10 @@ pub(crate) fn console(words: &[u32; 27]) -> D3D12_SAMPLER_DESC {
         address: [words[6], words[7], words[8]],
         min_lod: f(9),
         max_lod: f(10),
-        bias: f(11),
+        bias: detail.bias(f(11), f(12)),
         anisotropy: words[13],
         compare: words[16],
         border: [f(17), f(18), f(19), f(20)],
     }
-    .host()
+    .host(detail)
 }

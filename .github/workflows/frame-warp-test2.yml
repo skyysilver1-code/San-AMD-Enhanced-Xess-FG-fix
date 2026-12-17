@@ -2,6 +2,7 @@ name: Frame Warp 1.5.4 Test 2
 on:
   push:
     branches: ['xess-fg-fix']
+    paths: ['presets/glasses-weather/**']
 permissions:
   contents: read
 jobs:

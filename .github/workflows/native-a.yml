@@ -1,0 +1,56 @@
+name: Native A texture test
+on:
+  push:
+    branches: ['xess-fg-fix']
+    paths:
+      - '.github/workflows/native-a.yml'
+      - 'crates/larp-gpu/src/sampler.rs'
+      - 'crates/larp-gpu/src/sampler/detail.rs'
+permissions:
+  contents: read
+jobs:
+  native-a:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Enforce the Test 2 source boundary
+        shell: pwsh
+        run: |
+          $base = '9b4e05d9cb23280de56c0519095e952e56ad997d'
+          $allow = @(
+            '.github/workflows/native-a.yml', '.github/workflows/frame-warp-test2.yml',
+            'crates/larp-gpu/src/sampler.rs', 'crates/larp-gpu/src/sampler/detail.rs',
+            'crates/larp-game/src/settings.rs', 'crates/larp-hle/src/settings.rs', 'NATIVE-A.md'
+          )
+          $changed = git diff --no-renames --name-only $base HEAD
+          if ($LASTEXITCODE -or ($changed | Where-Object { $_ -cnotin $allow })) { throw 'Unexpected source change' }
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+      - name: Test sampler policy and build the runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:LARP_BUILD = 'san-1.5.4-native-a'
+          $env:LARP_COMMIT = $env:GITHUB_SHA
+          '#[path="crates/larp-gpu/src/sampler/detail.rs"] mod detail;' | Set-Content native_a_tests.rs -Encoding ascii
+          rustc --edition=2024 --test native_a_tests.rs -o native_a_tests.exe
+          if ($LASTEXITCODE) { throw 'Test compilation failed' }
+          ./native_a_tests.exe
+          if ($LASTEXITCODE) { throw 'Sampler tests failed' }
+          cargo build --release --locked -p larp
+          if ($LASTEXITCODE) { throw 'Runtime build failed' }
+          New-Item -Type Directory -Path native-a | Out-Null
+          Copy-Item target/release/larp.exe native-a/larp-native-a.exe
+          (Get-FileHash native-a/larp-native-a.exe).Hash | Tee-Object -FilePath native-a/SHA256.txt
+          $env:GITHUB_SHA | Set-Content native-a/commit.txt -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-a
+          path: native-a/
+          if-no-files-found: error
+          retention-days: 14
